@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>LombaLink — Feed IG 80% (1080x1920)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .poster {
+    width: 1080px; height: 1920px;
+    background: linear-gradient(160deg, #2563eb 0%, #1e40af 100%);
+    font-family: 'Segoe UI', 'Inter', Arial, sans-serif;
+    color: #fff; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 90px 80px;
+  }
+  /* pola geometris halus */
+  .poster::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 85% 12%, rgba(255,255,255,.08) 0, transparent 40%),
+      radial-gradient(circle at 10% 90%, rgba(255,255,255,.06) 0, transparent 35%);
+    pointer-events: none;
+  }
+  .grid-lines {
+    position: absolute; inset: 0; opacity: .07;
+    background-image:
+      linear-gradient(#fff 1px, transparent 1px),
+      linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 90px 90px;
+  }
+  .badge {
+    align-self: flex-start;
+    background: rgba(255,255,255,.14);
+    border: 2px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 18px 38px;
+    font-size: 30px; font-weight: 700; letter-spacing: 3px;
+  }
+  .center { text-align: center; }
+  .angka {
+    font-size: 330px; font-weight: 900; line-height: 1;
+    letter-spacing: -8px;
+  }
+  .sub-angka {
+    font-size: 52px; font-weight: 700; line-height: 1.35;
+    margin-top: 30px;
+  }
+  .divider {
+    width: 160px; height: 5px; background: #fff;
+    margin: 60px auto; border-radius: 3px;
+  }
+  .logo {
+    font-size: 84px; font-weight: 900;
+  }
+  .logo .mark { color: #93c5fd; margin-right: 14px; }
+  .logo span.tag { font-size: 36px; font-weight: 600; color: #bfdbfe; }
+  .cta {
+    display: block; text-align: center;
+    background: #fff; color: #1e40af;
+    font-size: 44px; font-weight: 800;
+    padding: 34px 0; border-radius: 22px;
+    text-decoration: none;
+  }
+  .sumber {
+    text-align: center; font-size: 26px; color: #bfdbfe;
+    margin-top: 34px;
+  }
+</style>
+</head>
+<body>
+  <div class="poster">
+    <div class="grid-lines"></div>
+    <div class="badge">RISET 350 MAHASISWA</div>
+    <div class="center">
+      <div class="angka">80%</div>
+      <div class="sub-angka">mahasiswa pernah bingung<br>cari partner lomba</div>
+      <div class="divider"></div>
+      <div class="logo"><span class="mark">◆</span>LombaLink</div>
+    </div>
+    <div>
+      <a class="cta" href="#">Daftar di link bio</a>
+      <div class="sumber">Sumber: riset 350 mahasiswa FILKOM UB</div>
+    </div>
+  </div>
+</body>
+</html>

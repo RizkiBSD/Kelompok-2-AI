@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>KantinKilat — Feed IG 12 Menit (1080x1920)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .poster {
+    width: 1080px; height: 1920px;
+    background: linear-gradient(160deg, #ea580c 0%, #c2410c 100%);
+    font-family: 'Segoe UI', 'Inter', Arial, sans-serif;
+    color: #fff; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 90px 80px;
+  }
+  .poster::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 85% 12%, rgba(255,255,255,.09) 0, transparent 40%),
+      radial-gradient(circle at 10% 90%, rgba(255,255,255,.07) 0, transparent 35%);
+    pointer-events: none;
+  }
+  .badge {
+    align-self: flex-start;
+    background: rgba(255,255,255,.14);
+    border: 2px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 18px 38px;
+    font-size: 30px; font-weight: 700; letter-spacing: 3px;
+  }
+  .center { text-align: center; }
+  .atas { font-size: 56px; font-weight: 700; color: #ffedd5; }
+  .angka {
+    font-size: 300px; font-weight: 900; line-height: 1;
+    letter-spacing: -6px; margin-top: 10px;
+  }
+  .sub-angka { font-size: 52px; font-weight: 700; margin-top: 16px; }
+  .divider { width: 160px; height: 5px; background: #fff; margin: 55px auto; border-radius: 3px; }
+  .steps { display: flex; justify-content: center; gap: 60px; }
+  .step { text-align: center; width: 240px; }
+  .ikon {
+    width: 120px; height: 120px; margin: 0 auto 20px;
+    background: rgba(255,255,255,.15);
+    border: 3px solid rgba(255,255,255,.5);
+    border-radius: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 58px;
+  }
+  .step .label { font-size: 38px; font-weight: 800; }
+  .logo { font-size: 84px; font-weight: 900; text-align: center; margin-top: 60px; }
+  .logo .mark { color: #fdba74; margin-right: 10px; }
+  .cta {
+    display: block; text-align: center;
+    background: #fff; color: #c2410c;
+    font-size: 44px; font-weight: 800;
+    padding: 34px 0; border-radius: 22px; text-decoration: none;
+  }
+</style>
+</head>
+<body>
+  <div class="poster">
+    <div class="badge">JAM ISTIRAHAT 30 MENIT</div>
+    <div class="center">
+      <div class="atas">habis buat antri</div>
+      <div class="angka">12<br>MENIT</div>
+      <div class="sub-angka">Jumlah baris antriannya lebih panjang<br>dari daftar menu hari ini</div>
+      <div class="divider"></div>
+      <div class="steps">
+        <div class="step"><div class="ikon">▦</div><div class="label">Scan</div></div>
+        <div class="step"><div class="ikon">📱</div><div class="label">Pesan</div></div>
+        <div class="step"><div class="ikon">🥡</div><div class="label">Ambil</div></div>
+      </div>
+      <div class="logo"><span class="mark">⚡</span>KantinKilat</div>
+    </div>
+    <a class="cta" href="#">Daftar di link bio</a>
+  </div>
+</body>
+</html>

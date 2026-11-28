@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>LombaLink — Story IG (1080x1920)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .story {
+    width: 1080px; height: 1920px;
+    background: linear-gradient(170deg, #2563eb 0%, #1e40af 100%);
+    font-family: 'Segoe UI', 'Inter', Arial, sans-serif;
+    color: #fff; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 110px 90px;
+  }
+  .story::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 88% 15%, rgba(255,255,255,.09) 0, transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(255,255,255,.07) 0, transparent 38%);
+    pointer-events: none;
+  }
+  .top { text-align: left; }
+  .hook { font-size: 78px; font-weight: 900; line-height: 1.12; letter-spacing: -1px; }
+  .sub { font-size: 38px; font-weight: 600; color: #bfdbfe; margin-top: 28px; line-height: 1.4; }
+  /* tengah sengaja dikosongkan supaya ada ruang buat stiker IG */
+  .spacer { flex: 1; }
+  .bottom { text-align: center; }
+  .logo { font-size: 72px; font-weight: 900; }
+  .logo .mark { color: #93c5fd; margin-right: 12px; }
+  .link-hint {
+    margin-top: 22px; font-size: 34px; font-weight: 700; color: #bfdbfe;
+  }
+  .link-hint::before { content: '🔗 '; }
+</style>
+</head>
+<body>
+  <div class="story">
+    <div class="top">
+      <div class="hook">Tim kamu buat lomba<br>apa lagi?</div>
+      <div class="sub">80% dari 350 mahasiswa pernah bingung<br>cari partner lomba.</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="bottom">
+      <div class="logo"><span class="mark">◆</span>LombaLink</div>
+      <div class="link-hint">Daftar di link bio</div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>KantinKilat — Story IG (1080x1920)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .story {
+    width: 1080px; height: 1920px;
+    background: linear-gradient(170deg, #ea580c 0%, #c2410c 100%);
+    font-family: 'Segoe UI', 'Inter', Arial, sans-serif;
+    color: #fff; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 110px 90px;
+  }
+  .story::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 88% 15%, rgba(255,255,255,.10) 0, transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(255,255,255,.08) 0, transparent 38%);
+    pointer-events: none;
+  }
+  .top { text-align: left; }
+  .hook { font-size: 74px; font-weight: 900; line-height: 1.12; letter-spacing: -1px; }
+  .sub { font-size: 38px; font-weight: 600; color: #ffedd5; margin-top: 28px; line-height: 1.4; }
+  .spacer { flex: 1; }
+  .bottom { text-align: center; }
+  .logo { font-size: 72px; font-weight: 900; }
+  .logo .mark { color: #fdba74; margin-right: 8px; }
+  .link-hint { margin-top: 22px; font-size: 34px; font-weight: 700; color: #ffedd5; }
+  .link-hint::before { content: '🔗 '; }
+</style>
+</head>
+<body>
+  <div class="story">
+    <div class="top">
+      <div class="hook">Antri 12 menit cuma<br>buat pesen makan?</div>
+      <div class="sub">Scan QR → pesan dari HP → ambil saat siap.</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="bottom">
+      <div class="logo"><span class="mark">⚡</span>KantinKilat</div>
+      <div class="link-hint">Daftar di link bio</div>
+    </div>
+  </div>
+</body>
+</html>
