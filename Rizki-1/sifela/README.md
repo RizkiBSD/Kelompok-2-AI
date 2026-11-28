@@ -8,8 +8,9 @@ Lowongan yang tampil untuk publik hanya yang berstatus `approved`. Mitra wajib
 mengunggah dokumen legalitas dan diverifikasi admin sebelum dapat memasang lowongan.
 Lowongan baru selalu berstatus `pending` sampai admin menyetujuinya.
 
-> Chat dan notifikasi berjalan langsung di Sifela. Pembayaran paket masih dikonfirmasi manual
-> sampai kredensial payment gateway tersedia.
+> Chat dan notifikasi berjalan langsung di Sifela. Pembayaran paket Sifela Plus dan Mitra Pro
+> dikonfirmasi manual oleh admin: pengguna mengirim bukti, admin memeriksa lalu menyetujui
+> atau menolak. Paket aktif hanya setelah persetujuan admin.
 
 ---
 
@@ -20,7 +21,8 @@ Lowongan baru selalu berstatus `pending` sampai admin menyetujuinya.
 | UI | HTML, CSS, JavaScript ES module |
 | Build/dev | Vite |
 | Auth & database | Supabase Auth + PostgreSQL |
-| Berkas privat | Supabase Storage: bucket `cvs` dan `company_docs` |
+| Berkas privat | Supabase Storage: bucket `cvs`, `company_docs`, dan `payment_proofs` |
+| Berkas publik | Supabase Storage: bucket `payment_qris` (QRIS sekali pakai dari admin) |
 | Akses data | Row Level Security (RLS) + trigger validasi |
 | Deploy | Vercel, root directory `Rizki-1/sifela` |
 
@@ -29,6 +31,9 @@ Tabel utama:
 - `profiles` — profil pengguna dengan `role` (`pelamar`, `mitra`, `admin`) dan `is_verified`.
 - `jobs` — lowongan dengan `status` (`pending`, `approved`, `rejected`) dan `employer_id`.
 - `applications` — lamaran beserta `cv_url` dan `cv_file_name`.
+- `payment_confirmations` — bukti pembayaran, metode, nominal, dan status
+  (`pending`, `approved`, `rejected`).
+- `payment_settings` — nomor SeaBank, nomor e-wallet, catatan, dan versi QRIS aktif.
 
 Aturan penting:
 
@@ -37,6 +42,10 @@ Aturan penting:
 - Status lowongan dan verifikasi mitra hanya dapat diubah admin.
 - CV dan dokumen legalitas disimpan pada bucket privat; tautan diakses lewat
   signed URL yang berlaku 1 jam.
+- Bukti pembayaran disimpan privat di `payment_proofs`; hanya pemiliknya dan admin
+  yang dapat membukanya lewat signed URL.
+- Pengguna hanya dapat mengirim pembayaran berstatus `pending`; perubahan status
+  dan aktivasi paket hanya dapat dilakukan admin lewat trigger database.
 - Klien browser tidak pernah memakai service role key.
 
 Skema lengkap ada di [`supabase/schema.sql`](supabase/schema.sql) dan migration di
@@ -131,7 +140,13 @@ Klik menu **Moderasi Admin** setelah login untuk:
 
 - melihat mitra yang menunggu verifikasi beserta dokumen legalitasnya;
 - menyetujui atau menolak lowongan yang masuk;
-- memastikan hanya lowongan disetujui yang tampil di pencarian publik.
+- memastikan hanya lowongan disetujui yang tampil di pencarian publik;
+- membuka bukti pembayaran, lalu menyetujui atau menolak pembayaran (alasan penolakan
+  dikirim sebagai notifikasi);
+- memperbarui nomor SeaBank, nomor e-wallet, catatan, dan mengunggah QRIS baru.
+
+QRIS yang ditampilkan di halaman pembayaran berlaku sekali pakai. Unggah QRIS baru
+untuk setiap transaksi melalui panel **Pengaturan pembayaran** pada Moderasi Admin.
 
 ---
 
@@ -153,12 +168,32 @@ Klik menu **Moderasi Admin** setelah login untuk:
 3. Cari lowongan approved, lalu kirim lamaran dengan CV asli.
 4. Pantau status lamaran pada menu **Lamaran**.
 
+### Paket berbayar (Sifela Plus / Mitra Pro)
+
+1. Pilih paket di halaman **Paket** (pelamar) atau **Mitra Pro** (pemilik usaha).
+2. Bayar dengan QRIS yang ditampilkan, e-wallet (SPay/DANA/GoPay ke nomor yang
+   tertera), atau transfer ke rekening SeaBank yang tertera.
+3. Unggah bukti pembayaran pada halaman pembayaran, lalu kirim.
+   Jika belum masuk, daftar/masuk dulu — halaman pembayaran akan kembali setelah login.
+4. Tunggu verifikasi admin. Status pembayaran dapat dilihat di **Riwayat pembayaran**
+   pada halaman paket.
+5. Setelah disetujui, paket aktif otomatis. Jika ditolak, alasan muncul di notifikasi
+   dan bukti baru dapat dikirim ulang.
+
+Sifela Plus memberikan lowongan tanpa batas, skor kecocokan, notifikasi lowongan
+sesuai kota/minat secara otomatis (dikirim database tanpa perlu membuka web), dan
+pesan yang ditandai prioritas di kotak masuk mitra agar balasan lebih cepat.
+Mitra Pro menaikkan batas lowongan aktif dan membuka fitur boost lowongan.
+
 ### Admin
 
 1. Login dengan akun admin.
 2. Buka **Moderasi Admin**.
 3. Periksa dokumen mitra, lalu verifikasi atau tolak.
 4. Setujui atau tolak lowongan yang menunggu moderasi.
+5. Periksa bukti pembayaran yang masuk, lalu setujui atau tolak. Persetujuan
+   mengaktifkan paket pengguna secara otomatis.
+6. Perbarui QRIS sekali pakai dan kontak pembayaran bila diperlukan.
 
 ---
 
@@ -190,4 +225,7 @@ menyimpan service role key atau DB password di kode, `vercel.json`, atau `.env`.
   disimpan di `localStorage`.
 - Navigasi selalu menyediakan tombol kembali ke Beranda.
 - Chat dan notifikasi memakai tabel `messages`/`notifications` serta Realtime Supabase.
-- Pembayaran belum terhubung ke gateway; aktivasi paket dilakukan setelah konfirmasi pembayaran.
+- Pembayaran memakai konfirmasi manual (QRIS sekali pakai, e-wallet, atau transfer);
+  aktivasi paket hanya terjadi setelah admin menyetujui bukti pembayaran.
+- Notifikasi lowongan Plus dan penanda prioritas pesan dijalankan oleh trigger
+  PostgreSQL, sehingga tetap bekerja walau pengguna tidak sedang membuka web.
