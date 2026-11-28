@@ -1,119 +1,132 @@
-# ⚠️ WAJIB: Deploy Ulang Vercel
+# Deploy ulang lewat Microsoft Edge (tanpa terminal)
 
-## Kenapa?
+## Kenapa harus deploy ulang?
 
 Dua URL yang sudah live:
 - https://lombalink-ten.vercel.app
 - https://kantinkilat.vercel.app
 
-...**masih menayangkan kode lama** (GA4 & Formspree placeholder). Hasil perbaikan
-sudah di GitHub, tapi Vercel kamu deploy lewat **CLI**, bukan Git integration —
-jadi push ke GitHub **tidak otomatis** mengubah web yang live.
+Masih menayangkan **kode lama** (GA4 & Formspree placeholder), karena deploy-nya
+dulu lewat CLI. Kode sudah diperbaiki & sudah di GitHub, tapi belum ikut tayang.
 
-**Jangan bagikan link ke IG/WA sebelum deploy ulang selesai.**
-
----
-
-## Cara 1 — Deploy ulang dari folder lokal (paling cepat)
-
-Prasyarat: sudah login (`npx vercel login` kalau belum).
-
-Buka PowerShell di folder kerja, lalu jalankan:
-
-```powershell
-cd "C:\Users\anccy\OneDrive\Documents\Default Project\Kelompok-2-AI\Heka\web-lombalink"
-npx vercel deploy --prod --yes
-```
-
-Lalu yang kedua:
-
-```powershell
-cd "C:\Users\anccy\OneDrive\Documents\Default Project\Kelompok-2-AI\Heka\web-kantinkilat"
-npx vercel deploy --prod --yes
-```
-
-Setelah selesai, Vercel akan kasih URL baru. Kemudian:
-
-1. Cek URL baru: harus sama domainnya (`lombalink-ten.vercel.app` /
-   `kantinkilat.vercel.app`), beda cuma hash di akhir — ini normal.
-2. Cek salah satu URL lama masih bisa diakses atau tidak. Kalau Swiss, pakai URL baru.
-3. Cek isi halaman: Ctrl+F cari `G-SPZGCQJBNF` / `G-CMEZGER79N`.
-   Kalau ketemu → perbaikan sudah tayang ✅
-
-> **`--prod` penting.** Tanpa itu, deploy masuk ke preview URL, bukan production.
+**Jangan bagikan link ke IG/WA sebelum selesai.**
 
 ---
 
-## Cara 2 — Pasang auto-deploy (biar nggak repot lagi)
+## Yang perlu disiapkan
 
-Kalau mau cukup push ke GitHub lalu web otomatis berubah:
-
-1. Buka https://vercel.com/dashboard
-2. Pilih project **lombalink-ten** → **Settings** → **Git**
-3. Klik **Connect Git Repository** → pilih `RizkiBSD/Kelompok-2-AI`
-4. Setting:
-   - Root Directory: `Heka/web-lombalink`
-   - Framework Preset: **Other**
-   - Build Command: *(kosong)*
-   - Output Directory: *(kosong)*
-5. Save → **Deploy** sekali manual
-6. Ulangi untuk project **kantinkilat** dengan Root Directory `Heka/web-kantinkilat`
-
-Sekarang setiap push ke branch `heka-fix-ga4-formspree` (atau setelah di-merge ke
-`heka` / `main`) otomatis redeploy.
+- Akun Vercel yang dipakai deploy sebelumnya
+- Branch GitHub: **`heka-fix-ga4-formspree`** ← ini yang berisi perbaikan
+  (bukan `main`, bukan `heka` — dua branch itu masih placeholder)
 
 ---
 
-## Setelah deploy ulang — tes WAJIB
+## Langkah 1 — Login
 
-### 1. Cek GA4 Realtime
-
-1. Buka URL yang sudah di-deploy ulang
-2. GA4 → pilih property **LombaLink** → **Reports** → **Realtime**
-3. Harus muncul **1 user** dalam ~5–10 detik
-4. Klik tombol "Daftar" → cek event `nav_daftar` / `hero_daftar` muncul
-5. Scroll ke bawah → cek `scroll_25`, `scroll_50`, dll.
-
-Ulangi dengan property **KantinKilat** di URL KantinKilat.
-
-> Harus 1 user, bukan 2. Kalau property LombaLink muncul di web KantinKilat,
-> ada ID yang tertukar.
-
-### 2. Cek Formspree beneran jalan
-
-1. Isi form di web yang sudah di-deploy ulang
-2. Klik **Daftar Sekarang**
-3. Harus muncul pesan hijau: "Berhasil! Kami akan hubungi kamu..."
-4. Cek email → harus ada notifikasi Formspree
-
-Kalau masih muncul "Form belum tersambung", berarti deploy-nya belum update.
-
-### 3. Cek HP
-
-Karena traffic dari IG = mobile:
-- Buka di HP, cek tombol "Daftar" di navbar (versi mobile)
-- Pastikan form tidak terlalu lebar / terpotong
+1. Buka Microsoft Edge
+2. Ke **https://vercel.com**
+3. Klik **Log In** → **Continue with GitHub**
+4. Kalau diminta izin, klik **Authorize**
 
 ---
 
-## Kalau deploy gagal
+## Langkah 2 — LombaLink
 
-| Error | Solusi |
+1. Di Dashboard, klik project **lombalink-ten**
+2. Buka tab **Settings** → **Git** (di menu kiri)
+3. Klik **Connect Git Repository**
+4. Pilih repo **`RizkiBSD/Kelompok-2-AI`**
+5. Isi:
+
+| Field | Isi |
 |---|---|
-| "Not authorized" | `npx vercel login`, lalu ulangi |
-| "Project not found" | `npx vercel link` dari folder web, pilih project yang benar |
-| "Build failed" | Tidak seharusnya terjadi (tanpa build). Cek `vercel.json` masih ada |
-| URL berubah total | Pakai URL baru, update link di caption + `LINK-WEB.md` |
-| Web masih placeholder | Deploy masuk ke preview. Tambahkan `--prod` |
+| Production Branch | **`heka-fix-ga4-formspree`** ⚠️ |
+| Root Directory | **`Heka/web-lombalink`** |
+| Framework Preset | **Other** |
+| Build Command | *(kosongkan)* |
+| Output Directory | *(kosongkan)* |
+
+6. Klik **Connect** / **Deploy**
+
+> ⚠️ Kalau Production Branch-nya `main`, web tetap placeholder.
+> Harus benar-benar `heka-fix-ga4-formspree`.
 
 ---
 
-## Checklist akhir
+## Langkah 3 — KantinKilat
 
-- [ ] Deploy ulang LombaLink selesai
-- [ ] Deploy ulang KantinKilat selesai
-- [ ] Ctrl+F `G-SPZGCQJBNF` & `G-CMEZGER79N` ketemu di masing-masing web
-- [ ] GA4 Realtime: 1 user muncul, event klik muncul
-- [ ] Form bisa submit, email masuk
-- [ ] Cek tampilan HP
-- [ ] Baru posting video + caption IG pakai UTM
+1. Klik logo Vercel → Dashboard → project **kantinkilat**
+2. **Settings** → **Git** → **Connect Git Repository**
+3. Repo **`RizkiBSD/Kelompok-2-AI`**
+4. Isi:
+
+| Field | Isi |
+|---|---|
+| Production Branch | **`heka-fix-ga4-formspree`** |
+| Root Directory | **`Heka/web-kantinkilat`** |
+| Framework Preset | **Other** |
+| Build Command | *(kosongkan)* |
+| Output Directory | *(kosongkan)* |
+
+5. **Connect** / **Deploy**
+
+---
+
+## Kalau project-nya tidak ada di Dashboard
+
+Berarti akun Vercel yang kamu login **bukan** yang dulu deploy, atau project-nya
+di team lain. Coba:
+
+1. Klik dropdown nama akun di kanan atas → **Switch Team**
+2. Cari team yang punya project itu
+3. Kalau tetap tidak ada, buat project baru:
+   - **Add New...** → **Project**
+   - Import `RizkiBSD/Kelompok-2-AI`
+   - Isi seperti tabel di atas
+   - Akan dapat URL baru — pakai URL ini, dan update `LINK-WEB.md` + caption
+
+---
+
+## Setelah deploy — tes wajib
+
+### 1. Cek kode sudah tayang
+
+Buka web → tekan **Ctrl+U** (lihat source) → **Ctrl+F**, cari:
+- LombaLink: `G-SPZGCQJBNF` dan `myewvvlq`
+- KantinKilat: `G-CMEZGER79N` dan `mqpqjjwj`
+
+Kalau ketemu → ✅ perbaikan sudah live.
+Kalau masih `G-XXXXXXXXXX` → branch-nya salah, ulangi Langkah 2.
+
+### 2. Cek GA4 Realtime
+
+1. Buka web
+2. GA4 → property **LombaLink** → **Reports** → **Realtime**
+3. Harus muncul **1 user** dalam ~10 detik
+4. Klik tombol "Daftar" → event muncul
+5. Ulangi dengan property **KantinKilat**
+
+### 3. Cek form
+
+1. Isi form → klik **Daftar Sekarang**
+2. Harus muncul pesan hijau "Berhasil!..."
+3. Cek email → notifikasi Formspree masuk
+
+---
+
+## Bonus: sekarang auto-deploy
+
+Setelah tersambung ke GitHub, **setiap push ke branch itu web otomatis update**.
+Nggak perlu deploy manual lagi.
+
+Kalau nanti perbaikan di-merge ke `main`, jangan lupa ganti Production Branch
+di Settings → Git ke `main`.
+
+---
+
+## Ringkasan angka
+
+| Web | URL | GA4 | Formspree |
+|---|---|---|---|
+| LombaLink | lombalink-ten.vercel.app | `G-SPZGCQJBNF` | `/f/myewvvlq` |
+| KantinKilat | kantinkilat.vercel.app | `G-CMEZGER79N` | `/f/mqpqjjwj` |
