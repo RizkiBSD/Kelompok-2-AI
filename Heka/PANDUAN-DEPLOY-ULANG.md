@@ -7,17 +7,34 @@ Dua URL yang sudah live:
 - https://kantinkilat.vercel.app
 
 Masih menayangkan **kode lama** (GA4 & Formspree placeholder), karena deploy-nya
-dulu lewat CLI. Kode sudah diperbaiki & sudah di GitHub, tapi belum ikut tayang.
+dulu lewat CLI. Kode sudah diperbaiki & sudah di-push, tapi belum ikut tayang.
 
 **Jangan bagikan link ke IG/WA sebelum selesai.**
 
 ---
 
-## Yang perlu disiapkan
+## ⚠️ Penting: pakai FORK kamu, bukan repo Rizki
 
-- Akun Vercel yang dipakai deploy sebelumnya
-- Branch GitHub: **`heka-fix-ga4-formspree`** ← ini yang berisi perbaikan
-  (bukan `main`, bukan `heka` — dua branch itu masih placeholder)
+Kamu **sudah punya akses** ke repo itu dalam bentuk fork:
+
+> **`cera-tine/Kelompok-2-AI`** — Forked from `RizkiBSD/Kelompok-2-AI`
+
+Fork itu tadinya masih berisi kode placeholder (terakhir di-push 23 Nov).
+Branch perbaikan sudah kupush ke fork kamu:
+
+| Item | Nilai |
+|---|---|
+| Repo di Vercel | **`cera-tine/Kelompok-2-AI`** ✅ |
+| Branch | **`heka-fix-ga4-formspree`** ⚠️ |
+| Root Directory (LombaLink) | `Heka/web-lombalink` |
+| Root Directory (KantinKilat) | `Heka/web-kantinkilat` |
+| Framework Preset | **Other** |
+| Build Command | *(kosong)* |
+| Output Directory | *(kosong)* |
+
+Kenapa bukan `RizkiBSD/Kelompok-2-AI`: Vercel GitHub App belum diberi izin
+untuk repo itu (milik akun Rizki). Sedangkan fork kamu owned by `cera-tine`,
+dijamin bisa di-import.
 
 ---
 
@@ -26,64 +43,52 @@ dulu lewat CLI. Kode sudah diperbaiki & sudah di GitHub, tapi belum ikut tayang.
 1. Buka Microsoft Edge
 2. Ke **https://vercel.com**
 3. Klik **Log In** → **Continue with GitHub**
-4. Kalau diminta izin, klik **Authorize**
+4. Pastikan akun GitHub yang login adalah **`cera-tine`**
+5. Kalau diminta izin, klik **Authorize**
 
 ---
 
 ## Langkah 2 — LombaLink
 
-1. Di Dashboard, klik project **lombalink-ten**
-2. Buka tab **Settings** → **Git** (di menu kiri)
-3. Klik **Connect Git Repository**
-4. Pilih repo **`RizkiBSD/Kelompok-2-AI`**
-5. Isi:
+1. Dashboard → **Add New...** → **Project**
+2. Import repo **`cera-tine/Kelompok-2-AI`**
+3. Isi:
 
 | Field | Isi |
 |---|---|
+| Project Name | `lombalink` |
 | Production Branch | **`heka-fix-ga4-formspree`** ⚠️ |
 | Root Directory | **`Heka/web-lombalink`** |
 | Framework Preset | **Other** |
-| Build Command | *(kosongkan)* |
-| Output Directory | *(kosongkan)* |
+| Build Command | *(kosong)* |
+| Output Directory | *(kosong)* |
 
-6. Klik **Connect** / **Deploy**
+4. Klik **Deploy**
 
 > ⚠️ Kalau Production Branch-nya `main`, web tetap placeholder.
-> Harus benar-benar `heka-fix-ga4-formspree`.
-
----
+> Perbaikan ada di branch `heka-fix-ga4-formspree`.
 
 ## Langkah 3 — KantinKilat
 
-1. Klik logo Vercel → Dashboard → project **kantinkilat**
-2. **Settings** → **Git** → **Connect Git Repository**
-3. Repo **`RizkiBSD/Kelompok-2-AI`**
-4. Isi:
+Ulangi Langkah 2, beda cuma:
 
 | Field | Isi |
 |---|---|
-| Production Branch | **`heka-fix-ga4-formspree`** |
+| Project Name | `kantinkilat` |
 | Root Directory | **`Heka/web-kantinkilat`** |
-| Framework Preset | **Other** |
-| Build Command | *(kosongkan)* |
-| Output Directory | *(kosongkan)* |
-
-5. **Connect** / **Deploy**
 
 ---
 
-## Kalau project-nya tidak ada di Dashboard
+## Kalau repo tidak muncul di daftar import
 
-Berarti akun Vercel yang kamu login **bukan** yang dulu deploy, atau project-nya
-di team lain. Coba:
+1. Vercel → foto profil kanan atas → cek akun GitHub-nya harus **`cera-tine`**
+2. **Settings → Git** → **Adjust GitHub App Permissions**
+3. Centang **`cera-tine/Kelompok-2-AI`** → Save
+4. Kembali ke **Add New → Project**
 
-1. Klik dropdown nama akun di kanan atas → **Switch Team**
-2. Cari team yang punya project itu
-3. Kalau tetap tidak ada, buat project baru:
-   - **Add New...** → **Project**
-   - Import `RizkiBSD/Kelompok-2-AI`
-   - Isi seperti tabel di atas
-   - Akan dapat URL baru — pakai URL ini, dan update `LINK-WEB.md` + caption
+Kalau tetap tidak ada, pakai repo cadangan `cera-tine/AI-24-2026`
+(di folder ini file web sudah jadi file biasa, bukan gitlink rusak) dengan
+Root Directory **`web-lombalink`** / **`web-kantinkilat`** dan branch **`main`**.
 
 ---
 
@@ -91,12 +96,12 @@ di team lain. Coba:
 
 ### 1. Cek kode sudah tayang
 
-Buka web → tekan **Ctrl+U** (lihat source) → **Ctrl+F**, cari:
+Buka web → **Ctrl+U** → **Ctrl+F**, cari:
 - LombaLink: `G-SPZGCQJBNF` dan `myewvvlq`
 - KantinKilat: `G-CMEZGER79N` dan `mqpqjjwj`
 
 Kalau ketemu → ✅ perbaikan sudah live.
-Kalau masih `G-XXXXXXXXXX` → branch-nya salah, ulangi Langkah 2.
+Kalau masih `G-XXXXXXXXXX` → branch atau Root Directory salah, ulangi.
 
 ### 2. Cek GA4 Realtime
 
@@ -114,19 +119,33 @@ Kalau masih `G-XXXXXXXXXX` → branch-nya salah, ulangi Langkah 2.
 
 ---
 
-## Bonus: sekarang auto-deploy
+## Bonus: auto-deploy
 
-Setelah tersambung ke GitHub, **setiap push ke branch itu web otomatis update**.
-Nggak perlu deploy manual lagi.
+Setelah tersambung ke GitHub, setiap push ke `heka-fix-ga4-formspree`
+web otomatis update. Nggak perlu deploy manual lagi.
 
-Kalau nanti perbaikan di-merge ke `main`, jangan lupa ganti Production Branch
-di Settings → Git ke `main`.
+Kalau nanti perbaikan di-merge ke `main`, ganti Production Branch di
+Settings → Git ke `main`.
+
+---
+
+## Kalau tetap ingin akses langsung ke repo Rizki
+
+Fork sudah cukup untuk deploy. Tapi kalau mau write access ke repo aslinya,
+Rizki harus menambahkan kamu sebagai collaborator:
+
+> Riz, tolong add `cera-tine` sebagai collaborator di `RizkiBSD/Kelompok-2-AI`
+> ya. Aku perlu push perbaikan GA4 & Formspree langsung ke repo-mu.
+
+Atau kirim PR dari fork:
+https://github.com/cera-tine/Kelompok-2-AI/pull/new/heka-fix-ga4-formspree
 
 ---
 
 ## Ringkasan angka
 
-| Web | URL | GA4 | Formspree |
-|---|---|---|---|
-| LombaLink | lombalink-ten.vercel.app | `G-SPZGCQJBNF` | `/f/myewvvlq` |
-| KantinKilat | kantinkilat.vercel.app | `G-CMEZGER79N` | `/f/mqpqjjwj` |
+| Web | GA4 | Formspree |
+|---|---|---|
+| LombaLink | `G-SPZGCQJBNF` | `/f/myewvvlq` |
+| KantinKilat | `G-CMEZGER79N` | `/f/mqpqjjwj` |
+| Survei | 80% dari 350 mahasiswa, 48% | Antri 12 menit |
