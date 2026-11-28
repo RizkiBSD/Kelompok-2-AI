@@ -1237,6 +1237,11 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 13px; font-weight: 800;
 }
 .qris-box small { color: var(--brand); font-size: 10px; }
+.qris-img {
+  width: 168px; height: 168px; flex: none; object-fit: contain;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px;
+}
+.qris-img.admin-qris { width: 140px; height: 140px; margin-bottom: 14px; }
 .pay-code {
   background: rgba(30, 58, 138, .16); border: 1px dashed rgba(30, 58, 138, .32); border-radius: var(--radius-sm);
   padding: 14px; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
@@ -1719,6 +1724,11 @@ button { font-family: inherit; cursor: pointer; }
 }
 .thread-info { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .thread-info b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread-priority {
+  display: inline-block; margin-left: 4px; padding: 1px 6px;
+  border-radius: 999px; background: #fef3c7; color: #92400e;
+  font-size: 9.5px; font-weight: 800; vertical-align: middle;
+}
 .thread-job, .thread-preview { font-size: 11.5px; color: var(--muted); }
 .thread-preview { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thread-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }

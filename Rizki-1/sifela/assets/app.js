@@ -1,7 +1,7 @@
 /* ============================================================
    Sifela.id — aplikasi dengan backend Supabase
    ============================================================ */
-import { supabase } from "./supabase.js";
+import { supabase, supabaseUrl } from "./supabase.js";
 import SIFELA_DATA from "./data.js";
 
 (function () {
@@ -53,7 +53,7 @@ import SIFELA_DATA from "./data.js";
     applications: [],
     employerApplications: [],
     employerLoadedFor: null,
-    admin: { mitra: [], jobs: [] },
+    admin: { mitra: [], jobs: [], payments: [] },
     adminLoadedFor: null,
     tab: "beranda",
     filters: {
@@ -61,9 +61,14 @@ import SIFELA_DATA from "./data.js";
       days: [], minPay: 0, scheduleOnly: false, matchOnly: false, sort: "relevance"
     },
     modal: null,
-    checkout: { product: "plus", planId: "bulanan", method: "qris" },
+    checkout: { product: "plus", planId: "bulanan", method: "qris", status: "idle", afterLogin: false },
     chat: { threads: [], messages: [], names: {}, active: null },
     notifications: [],
+    payments: [],
+    paymentSettings: {
+      bank_name: "SeaBank", bank_account: "901348997178",
+      ewallet_number: "0895375521153", qris_version: 0, note: ""
+    },
     realtime: null,
     detailId: null
   };
@@ -247,9 +252,10 @@ import SIFELA_DATA from "./data.js";
     return m ? m[1] : null;
   }
 
-  function openDetailFromHash() {
+  async function openDetailFromHash() {
     const id = detailIdFromHash();
     if (!id) return;
+    if (!DATA.jobs.some(j => j.id === id)) await loadJobs();
     const job = DATA.jobs.find(j => j.id === id);
     if (!job) return;
     if (state.modal === "job" && state.detailId === id) return;
@@ -568,10 +574,88 @@ import SIFELA_DATA from "./data.js";
       .select("*, profiles!jobs_employer_id_fkey(company_name, full_name)")
       .in("status", ["pending", "rejected"])
       .order("created_at", { ascending: false });
+    const payments = await supabase
+      .from("payment_confirmations")
+      .select("*")
+      .in("status", ["pending", "rejected"])
+      .order("created_at", { ascending: false });
+    const rows = payments.error ? [] : (payments.data || []);
+    const ids = Array.from(new Set(rows.map(p => p.user_id).filter(Boolean)));
+    const names = {};
+    if (ids.length) {
+      const { data: people } = await supabase
+        .from("profiles").select("id, full_name").in("id", ids);
+      (people || []).forEach(p => { names[p.id] = p.full_name; });
+    }
     state.admin = {
       mitra: mitra.error ? [] : (mitra.data || []),
-      jobs: jobs.error ? [] : (jobs.data || []).map(mapJob)
+      jobs: jobs.error ? [] : (jobs.data || []).map(mapJob),
+      payments: rows.map(p => Object.assign({}, p, {
+        profiles: { full_name: names[p.user_id] || "Pengguna Sifela" }
+      }))
     };
+  }
+
+  /* ============================================================
+     PEMBAYARAN
+     ============================================================ */
+  async function loadPaymentData() {
+    const { data: settings } = await supabase
+      .from("payment_settings").select("*").eq("id", 1).maybeSingle();
+    if (settings) state.paymentSettings = Object.assign({}, state.paymentSettings, settings);
+    const uid = currentUid();
+    if (!uid) { state.payments = []; return; }
+    const { data, error } = await supabase
+      .from("payment_confirmations")
+      .select("*").eq("user_id", uid)
+      .order("created_at", { ascending: false }).limit(20);
+    if (error) { toast("Gagal memuat pembayaran: " + error.message, "warn"); return; }
+    state.payments = data || [];
+    if (state.checkout.status === "pending" &&
+        !state.payments.some(p => p.status === "pending")) {
+      state.checkout.status = "idle";
+    }
+  }
+
+  async function refreshPlan() {
+    const uid = currentUid();
+    if (!uid || !state.user) return;
+    const { data } = await supabase
+      .from("profiles")
+      .select("plan_type, plan_until, partner_plan_type, partner_plan_until")
+      .eq("id", uid).maybeSingle();
+    if (!data) return;
+    const next = {
+      plan: { type: data.plan_type || "free", until: Number(data.plan_until) || 0 },
+      partnerPlan: {
+        type: data.partner_plan_type || "free",
+        until: Number(data.partner_plan_until) || 0
+      }
+    };
+    const changed = next.plan.type !== state.user.plan.type ||
+      next.plan.until !== state.user.plan.until ||
+      next.partnerPlan.type !== state.user.partnerPlan.type ||
+      next.partnerPlan.until !== state.user.partnerPlan.until;
+    state.user.plan = next.plan;
+    state.user.partnerPlan = next.partnerPlan;
+    if (!changed) return;
+    renderSidebar();
+    if (paymentViewOpen()) renderSuccess();
+    else renderApp();
+  }
+
+  function paymentStatusBadge(status) {
+    const cls = status === "approved" ? "badge-verified"
+      : status === "pending" ? "badge-urgent" : "badge-type";
+    const label = status === "approved" ? "Disetujui"
+      : status === "pending" ? "Menunggu verifikasi" : "Perlu diperiksa";
+    return '<span class="badge ' + cls + '">' + label + "</span>";
+  }
+
+  function qrisUrl() {
+    const v = Number(state.paymentSettings.qris_version) || 0;
+    if (!v) return "";
+    return supabaseUrl + "/storage/v1/object/public/payment_qris/qris.png?v=" + v;
   }
 
   /* ============================================================
@@ -609,7 +693,7 @@ import SIFELA_DATA from "./data.js";
       const parts = state.chat.active.split("|");
       if (parts.length === 2 && parts[0] && parts[1]) {
         map.set(state.chat.active, {
-          key: state.chat.active, userId: parts[0], jobId: parts[1], last: null, unread: 0
+          key: state.chat.active, userId: parts[0], jobId: parts[1], last: null, unread: 0, priority: false
         });
       }
     }
@@ -620,15 +704,19 @@ import SIFELA_DATA from "./data.js";
       if (!other || !msg.job_id) return;
       let t = map.get(key);
       if (!t) {
-        t = { key: key, userId: other, jobId: msg.job_id, last: null, unread: 0 };
+        t = { key: key, userId: other, jobId: msg.job_id, last: null, unread: 0, priority: false };
         map.set(key, t);
       }
       const at = Date.parse(msg.created_at) || 0;
-      if (!t.last || at > (Date.parse(t.last.created_at) || 0)) t.last = msg;
+      if (!t.last || at > (Date.parse(t.last.created_at) || 0)) {
+        t.last = msg;
+        t.priority = !!msg.priority && msg.recipient_id === uid;
+      }
       if (msg.recipient_id === uid && at > readStamp(key)) t.unread++;
     });
 
     state.chat.threads = Array.from(map.values()).sort((a, b) =>
+      (b.priority ? 1 : 0) - (a.priority ? 1 : 0) ||
       (Date.parse(b.last && b.last.created_at) || 0) - (Date.parse(a.last && a.last.created_at) || 0));
   }
 
@@ -694,18 +782,40 @@ import SIFELA_DATA from "./data.js";
     state.realtime = supabase.channel("sifela-inbox-" + uid.slice(0, 8))
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "messages", filter: "recipient_id=eq." + uid
-      }, async () => {
+      }, async (payload) => {
         await loadMessages();
         if (state.tab === "pesan") renderChat();
-        toast("Pesan baru diterima.", "ok");
+        toast(payload.new && payload.new.priority ? "Pesan prioritas diterima." : "Pesan baru diterima.", "ok");
       })
       .on("postgres_changes", {
         event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + uid
       }, async () => {
         await loadNotifications();
+        await refreshPlan();
         if (state.tab === "notifikasi") renderNotifikasi();
       })
-      .subscribe();
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "payment_confirmations", filter: "user_id=eq." + uid
+      }, async () => {
+        await loadPaymentData();
+        await refreshPlan();
+        if (paymentViewOpen()) renderSuccess();
+        else if (state.tab === "premium") renderPremium();
+        toast("Status pembayaran diperbarui.", "ok");
+      });
+
+    if (state.user && state.user.role === "admin") {
+      state.realtime.on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "payment_confirmations"
+      }, async () => {
+        state.adminLoadedFor = null;
+        if (state.tab === "admin") {
+          await loadAdminData();
+          renderApp();
+        }
+      });
+    }
+    state.realtime.subscribe();
   }
 
   function renderChat() {
@@ -723,7 +833,8 @@ import SIFELA_DATA from "./data.js";
           return '<button class="thread-item' + (t.key === state.chat.active ? " active" : "") +
             '" data-thread="' + esc(t.key) + '">' +
             '<span class="thread-avatar">' + esc(initials(name)) + "</span>" +
-            '<span class="thread-info"><b>' + esc(name) + "</b>" +
+            '<span class="thread-info"><b>' + esc(name) +
+              (t.priority ? ' <span class="thread-priority">Prioritas</span>' : "") + "</b>" +
             '<span class="thread-job">' + esc(job ? job.title : "Lowongan Sifela") + "</span>" +
             '<span class="thread-preview">' + esc(body.length > 58 ? body.slice(0, 58) + "…" : body) + "</span></span>" +
             '<span class="thread-side"><small>' + esc(t.last ? timeAgo(t.last.created_at) : "") + "</small>" +
@@ -774,9 +885,14 @@ import SIFELA_DATA from "./data.js";
     const body = items.length
       ? items.map(n => {
           const href = n.href && n.href.indexOf("#") === 0 ? n.href.slice(1) : "";
-          const known = ["lamaran", "pesan", "cari", "profil"].indexOf(href) >= 0;
+          const known = ["lamaran", "pesan", "cari", "profil", "premium"].indexOf(href) >= 0 ||
+            /^lowongan\/[0-9a-f-]{36}$/i.test(href);
+          const icon = /Pesan/.test(n.title) ? "💬"
+            : n.title === "Lamaran masuk" ? "📥"
+            : n.title === "Lowongan sesuai minat" ? "🔎"
+            : /Pembayaran/.test(n.title) ? "🧾" : "🔔";
           return '<div class="notif-item' + (n.read ? "" : " unread") + '">' +
-            '<span class="notif-ico">' + (n.title === "Pesan baru" ? "💬" : n.title === "Lamaran masuk" ? "📥" : "🔔") + "</span>" +
+            '<span class="notif-ico">' + icon + "</span>" +
             '<div class="notif-body"><b>' + esc(n.title) + "</b><p>" + esc(n.body) + "</p>" +
             '<small>' + esc(timeAgo(n.created_at)) + "</small></div>" +
             (known ? '<button class="btn btn-outline btn-sm" data-notif-href="' + esc(href) + '">Buka</button>' : "") +
@@ -1445,7 +1561,27 @@ import SIFELA_DATA from "./data.js";
         "<li>Tanpa biaya komisi dari mahasiswa</li>" +
       "</ul></div>";
 
-    $("#app-main").innerHTML = hero + plans + status + note;
+    const allPlans = PLANS.concat(PARTNER_PLANS);
+    const historyRows = state.payments.length
+      ? '<div class="app-list">' + state.payments.map(p => {
+          const pl = allPlans.find(x => x.id === p.plan_id);
+          const when = p.created_at
+            ? new Date(p.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+            : "";
+          return '<div class="app-row"><div><strong>' +
+            esc((p.product === "mitra" ? "Mitra Pro" : "Sifela Plus") + " · " + (pl ? pl.label : p.plan_id)) +
+            "</strong><div class=\"job-org\">" + esc(when) + " · " + fmtRpFull(p.amount) +
+            " · " + esc(p.method === "qris" ? "QRIS" : p.method === "ewallet" ? "E-wallet" : "Transfer") + "</div>" +
+            (p.status === "rejected" && p.note
+              ? '<p class="panel-sub">' + esc(p.note) + "</p>" : "") +
+            "</div>" + paymentStatusBadge(p.status) + "</div>";
+        }).join("") + "</div>"
+      : '<p class="panel-sub">Belum ada pembayaran. Pilih paket di atas untuk memulai.</p>';
+    const history = '<div class="panel"><h3>Riwayat pembayaran</h3>' +
+      '<p class="panel-sub">Setiap pembayaran diperiksa admin sebelum paket diaktifkan.</p>' +
+      historyRows + "</div>";
+
+    $("#app-main").innerHTML = hero + plans + status + history + note;
   }
 
   /* ============================================================
@@ -1778,11 +1914,47 @@ import SIFELA_DATA from "./data.js";
             "</div></div>").join("") + "</div>"
       : emptyState("Tidak ada lowongan menunggu", "Lowongan baru dari mitra masuk ke sini dengan status pending.", "");
 
+    const s = state.paymentSettings;
+    const payRows = (state.admin.payments || []).length
+      ? '<div class="app-list">' + state.admin.payments.map(p => {
+          const who = rowObject(p.profiles).full_name || "Pengguna Sifela";
+          const pl = PLANS.concat(PARTNER_PLANS).find(x => x.id === p.plan_id);
+          const when = p.created_at
+            ? new Date(p.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+            : "";
+          return '<div class="app-row"><div><strong>' + esc(who) + "</strong>" +
+            '<div class="job-org">' + esc((p.product === "mitra" ? "Mitra Pro" : "Sifela Plus") +
+              " · " + (pl ? pl.label : p.plan_id) + " · " + fmtRpFull(p.amount) + " · " + when) + "</div>" +
+            (p.status === "rejected" && p.note
+              ? '<p class="panel-sub">Catatan: ' + esc(p.note) + "</p>" : "") +
+            "</div><div class=\"owner-actions\">" +
+            '<button class="btn btn-outline btn-sm" data-pay-proof="' + esc(p.proof_path) + '">Lihat bukti</button>' +
+            '<button class="btn btn-primary btn-sm" data-pay-decision="approved" data-pay-id="' + p.id + '">Setujui</button>' +
+            '<button class="btn btn-ghost btn-sm" data-pay-decision="rejected" data-pay-id="' + p.id + '">Tolak</button>' +
+            "</div></div>";
+        }).join("") + "</div>"
+      : emptyState("Tidak ada pembayaran menunggu", "Bukti pembayaran dari pengguna tampil di sini.", "");
+
+    const qris = qrisUrl();
+    const paySettings =
+      '<div class="panel"><h3>Pengaturan pembayaran</h3>' +
+      '<p class="panel-sub">QRIS berlaku sekali pakai. Unggah QRIS baru untuk setiap transaksi.</p>' +
+      (qris ? '<img class="qris-img admin-qris" src="' + esc(qris) + '" alt="QRIS aktif">' : "") +
+      '<div class="field-row">' +
+        '<label class="field"><span>Rekening SeaBank</span><input id="set-bank" value="' + esc(s.bank_account) + '"></label>' +
+        '<label class="field"><span>Nomor e-wallet</span><input id="set-ewallet" value="' + esc(s.ewallet_number) + '"></label>' +
+      "</div>" +
+      '<label class="field"><span>Catatan untuk pembeli</span><input id="set-note" value="' + esc(s.note) + '"></label>' +
+      '<label class="field"><span>QRIS baru (JPG/PNG)</span><input type="file" id="qris-file" accept="image/jpeg,image/png"></label>' +
+      '<button class="btn btn-primary btn-sm" id="qris-upload">Simpan pengaturan</button></div>';
+
     $("#app-main").innerHTML =
       '<div class="page-head"><h2>Moderasi Admin</h2>' +
-      "<p>Verifikasi legalitas mitra dan putuskan lowongan sebelum tayang ke publik.</p></div>" +
+      "<p>Verifikasi mitra, putuskan lowongan, dan periksa bukti pembayaran.</p></div>" +
       '<div class="panel"><h3>Mitra menunggu verifikasi</h3>' + mitraRows + "</div>" +
-      '<div class="panel" style="margin-top:14px"><h3>Lowongan menunggu moderasi</h3>' + jobRows + "</div>";
+      '<div class="panel" style="margin-top:14px"><h3>Lowongan menunggu moderasi</h3>' + jobRows + "</div>" +
+      '<div class="panel" style="margin-top:14px"><h3>Pembayaran menunggu verifikasi</h3>' + payRows + "</div>" +
+      '<div style="margin-top:14px">' + paySettings + "</div>";
   }
 
   async function verifyMitra(id) {
@@ -1822,13 +1994,14 @@ import SIFELA_DATA from "./data.js";
     const plan = plans.find(p => p.id === state.checkout.planId) || plans[0];
     const method = state.checkout.method;
     const title = mitra ? "Mitra Pro" : "Sifela Plus";
+    const s = state.paymentSettings;
 
     const back = paymentViewOpen()
       ? '<button class="link" data-go="landing">← Kembali ke Beranda</button>'
       : '<button class="link" data-app-nav="' + (mitra ? "mitra" : "premium") + '">← Kembali</button>';
     const head = '<div class="page-head">' + back +
       '<h2 style="margin-top:10px">Pembayaran ' + title + "</h2>" +
-      "<p>Pilih paket, tentukan metode pembayaran, lalu konfirmasi untuk mengaktifkan langganan.</p></div>";
+      "<p>Pilih paket, lakukan pembayaran, lalu kirim bukti. Paket aktif setelah admin memverifikasi.</p></div>";
 
     const step1 = '<div class="panel"><div class="checkout-step"><b>1</b><h3>Pilih paket</h3></div>' +
       '<div class="plan-grid">' + plans.map(p =>
@@ -1838,6 +2011,23 @@ import SIFELA_DATA from "./data.js";
           '<div class="plan-note">' + p.note + "</div>" +
         "</button>").join("") + "</div></div>";
 
+    let instruction;
+    if (method === "qris") {
+      instruction = qrisUrl()
+        ? '<div class="pay-instruction"><img class="qris-img" src="' + esc(qrisUrl()) +
+          '" alt="QRIS Sifela"><p>Scan QRIS ini dengan aplikasi pembayaran mana pun, lalu simpan bukti transaksi.</p></div>'
+        : '<div class="pay-instruction"><div class="qris-box">QRIS<br><small>belum tersedia</small></div>' +
+          "<p>QRIS sedang disiapkan. Untuk sementara gunakan e-wallet atau transfer, lalu kirim buktinya.</p></div>";
+    } else if (method === "ewallet") {
+      instruction = '<div class="pay-instruction"><div class="pay-code">' + esc(s.ewallet_number) + "</div>" +
+        "<p>Kirim pembayaran dari SPay, DANA, atau GoPay ke nomor tersebut, lalu simpan bukti transaksi.</p></div>";
+    } else {
+      instruction = '<div class="pay-instruction"><div class="pay-code">' +
+        esc(s.bank_name) + " · " + esc(s.bank_account) + "</div>" +
+        "<p>Transfer ke rekening tersebut, lalu simpan bukti transfer.</p></div>";
+    }
+    if (s.note) instruction += '<p class="panel-sub">' + esc(s.note) + "</p>";
+
     const step2 = '<div class="panel"><div class="checkout-step"><b>2</b><h3>Metode pembayaran</h3></div>' +
       '<div class="pay-methods">' +
         '<button class="pay-method' + (method === "qris" ? " selected" : "") + '" data-checkout-method="qris">' +
@@ -1846,16 +2036,18 @@ import SIFELA_DATA from "./data.js";
           '<span class="pm-ico">💳</span> E-wallet</button>' +
         '<button class="pay-method' + (method === "transfer" ? " selected" : "") + '" data-checkout-method="transfer">' +
           '<span class="pm-ico">🏦</span> Transfer</button>' +
-      "</div>" +
-      (method === "qris"
-        ? '<div class="pay-instruction"><div class="qris-box">QRIS<br><small>sifela.id</small></div>' +
-          "<p>Scan dengan aplikasi pembayaran apa pun setelah konfirmasi.</p></div>"
-        : method === "ewallet"
-          ? '<div class="pay-instruction"><div class="pay-code">sifela.id / e-wallet</div>' +
-            "<p>Pilih GoPay, OVO, DANA, atau ShopeePay di aplikasi masing-masing.</p></div>"
-          : '<div class="pay-instruction"><div class="pay-code">BANK SIFELA · 9001 2026</div>' +
-            "<p>Transfer ke nomor rekening di atas, lalu simpan bukti pembayaran.</p></div>") +
-      "</div>";
+      "</div>" + instruction + "</div>";
+
+    const pending = state.payments.filter(p => p.status === "pending" && p.product === product);
+    const pendingNote = pending.length
+      ? '<div class="check-note">Masih ada pembayaran ' + title +
+        " yang menunggu verifikasi admin. Anda tetap bisa mengirim bukti untuk transaksi baru.</div>"
+      : "";
+    const step3 = '<div class="panel"><div class="checkout-step"><b>3</b><h3>Kirim bukti pembayaran</h3></div>' +
+      '<p class="panel-sub">Unggah bukti scan/transfer (JPG, PNG, atau PDF, maks. 5 MB). Paket aktif setelah bukti diperiksa admin.</p>' +
+      '<label class="field"><span>Bukti pembayaran</span>' +
+        '<input type="file" id="pay-proof" accept="image/jpeg,image/png,application/pdf"></label>' +
+      pendingNote + "</div>";
 
     const summary = '<div class="checkout-side"><div class="panel">' +
       "<h3>Ringkasan pesanan</h3>" +
@@ -1864,17 +2056,20 @@ import SIFELA_DATA from "./data.js";
         '<div class="checkout-row"><span>Biaya layanan</span><span>Rp0</span></div>' +
         '<div class="checkout-row total"><span>Total bayar</span><span>' + fmtRpFull(plan.price) + "</span></div>" +
       "</div>" +
-      '<div class="check-note">Konfirmasi pembayaran untuk mengaktifkan paket pada akun ini.</div>' +
-      '<button class="btn btn-gold btn-block" data-pay>Bayar ' + fmtRpFull(plan.price) + "</button>" +
+      '<div class="check-note">Pembayaran diverifikasi manual oleh admin. Jangan kirim bukti sebelum pembayaran berhasil.</div>' +
+      '<button class="btn btn-gold btn-block" data-pay>Kirim bukti pembayaran</button>' +
       '<p class="paywall-foot">Dengan melanjutkan, Anda menyetujui ketentuan langganan sifela.id.</p>' +
       "</div></div>";
 
-    checkoutTarget().innerHTML = head + '<div class="checkout-grid"><div>' + step1 + step2 + "</div>" + summary + "</div>";
+    checkoutTarget().innerHTML =
+      head + '<div class="checkout-grid"><div>' + step1 + step2 + step3 + "</div>" + summary + "</div>";
   }
 
   function renderSuccess() {
     const mitra = state.checkout.product === "mitra";
+    const title = mitra ? "Mitra Pro" : "Sifela Plus";
     const inPayment = paymentViewOpen();
+    const pending = state.checkout.status === "pending";
     const primary = inPayment
       ? (mitra
           ? '<button class="btn btn-primary" data-go="cari">Kelola Lowongan</button>'
@@ -1887,13 +2082,17 @@ import SIFELA_DATA from "./data.js";
       : '<button class="btn btn-outline" data-app-nav="premium">Lihat paket</button>';
 
     checkoutTarget().innerHTML =
-      '<div class="success-card"><div class="success-ico">🎉</div>' +
-      "<h2>Pembayaran berhasil</h2>" +
-      "<p>" + (mitra ? "Mitra Pro" : "Sifela Plus") +
-        " aktif pada akun ini. Seluruh fitur berbayar langsung dapat digunakan.</p>" +
-      '<div class="success-chip">' + (mitra ? "Mitra Pro" : "Sifela Plus") + " aktif</div>" +
+      '<div class="success-card"><div class="success-ico">' + (pending ? "⏳" : "🎉") + "</div>" +
+      "<h2>" + (pending ? "Bukti pembayaran terkirim" : "Pembayaran berhasil") + "</h2>" +
+      "<p>" + (pending
+        ? "Admin sedang memeriksa bukti pembayaran Anda. " + title +
+          " akan aktif otomatis setelah disetujui."
+        : title + " aktif pada akun ini. Seluruh fitur berbayar langsung dapat digunakan.") + "</p>" +
+      '<div class="success-chip">' + (pending ? "Menunggu verifikasi admin" : title + " aktif") + "</div>" +
       '<div class="success-actions">' + primary + secondary + "</div>" +
-      '<p class="paywall-foot">Terima kasih telah menggunakan sifela.id.</p>' +
+      '<p class="paywall-foot">' + (pending
+        ? "Cek status pembayaran kapan saja di halaman paket Anda."
+        : "Terima kasih telah menggunakan sifela.id.") + "</p>" +
       "</div>";
   }
 
@@ -2017,29 +2216,93 @@ import SIFELA_DATA from "./data.js";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function payNow() {
-    const product = state.checkout.product;
+  async function submitPayment() {
+    if (!currentUid()) {
+      state.checkout.afterLogin = true;
+      toast("Masuk atau daftar untuk mengirim bukti pembayaran.", "warn");
+      showView("auth");
+      setAuthTab("login");
+      return;
+    }
     const plans = activePlans();
     const plan = plans.find(p => p.id === state.checkout.planId) || plans[0];
-    const until = Date.now() + plan.days * 864e5;
+    const input = $("#pay-proof");
+    const proof = input && input.files && input.files[0];
+    if (!proof) { toast("Pilih bukti pembayaran terlebih dahulu.", "warn"); return; }
+    if (proof.size > 5 * 1024 * 1024) { toast("Bukti terlalu besar (maks. 5 MB).", "warn"); return; }
 
-    if (product === "mitra") {
-      state.user.partnerPlan = { type: "pro", until: until, plan: plan.id };
-    } else {
-      state.user.plan = { type: "plus", until: until, plan: plan.id };
-    }
-    persistUser();
+    const safe = String(proof.name || "bukti.png").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = "proofs/" + currentUid() + "/" + Date.now() + "-" + safe;
+    const up = await supabase.storage.from("payment_proofs").upload(path, proof, {
+      contentType: proof.type || "image/png",
+      upsert: true
+    });
+    if (up.error) { toast("Gagal mengunggah bukti: " + up.error.message, "warn"); return; }
 
-    if (paymentViewOpen()) {
-      renderSuccess();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    const { error } = await supabase.from("payment_confirmations").insert({
+      user_id: currentUid(),
+      product: state.checkout.product,
+      plan_id: plan.id,
+      amount: plan.price,
+      method: state.checkout.method,
+      proof_path: path,
+      status: "pending"
+    });
+    if (error) {
+      await supabase.storage.from("payment_proofs").remove([path]);
+      toast("Gagal mengirim bukti: " + error.message, "warn");
       return;
     }
 
-    renderSidebar();
-    state.tab = "sukses";
-    renderApp();
+    state.checkout.status = "pending";
+    await loadPaymentData();
+    renderSuccess();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    toast("Bukti pembayaran terkirim. Menunggu verifikasi admin.", "ok");
+  }
+
+  async function decidePayment(id, status) {
+    let note = "";
+    if (status === "rejected") {
+      note = window.prompt("Alasan penolakan (dikirim ke pengguna):", "") || "";
+      if (!note.trim()) { toast("Alasan penolakan wajib diisi.", "warn"); return; }
+    }
+    const { error } = await supabase.from("payment_confirmations").update({
+      status: status,
+      note: note.trim(),
+      reviewed_by: currentUid(),
+      reviewed_at: new Date().toISOString()
+    }).eq("id", id);
+    if (error) { toast("Gagal memperbarui pembayaran: " + error.message, "warn"); return; }
+    state.adminLoadedFor = null;
+    await loadAdminData();
+    await loadPaymentData();
+    renderApp();
+    toast(status === "approved" ? "Pembayaran disetujui dan paket aktif" : "Pembayaran ditolak", "ok");
+  }
+
+  async function savePaymentSettings() {
+    const file = $("#qris-file") && $("#qris-file").files && $("#qris-file").files[0];
+    let version = Number(state.paymentSettings.qris_version) || 0;
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { toast("QRIS terlalu besar (maks. 5 MB).", "warn"); return; }
+      const up = await supabase.storage.from("payment_qris").upload("qris.png", file, {
+        contentType: file.type || "image/png",
+        upsert: true
+      });
+      if (up.error) { toast("Gagal mengunggah QRIS: " + up.error.message, "warn"); return; }
+      version = Date.now();
+    }
+    const { error } = await supabase.from("payment_settings").update({
+      bank_account: String($("#set-bank") ? $("#set-bank").value : state.paymentSettings.bank_account).trim(),
+      ewallet_number: String($("#set-ewallet") ? $("#set-ewallet").value : state.paymentSettings.ewallet_number).trim(),
+      note: String($("#set-note") ? $("#set-note").value : "").trim(),
+      qris_version: version
+    }).eq("id", 1);
+    if (error) { toast("Gagal menyimpan pengaturan: " + error.message, "warn"); return; }
+    await loadPaymentData();
+    renderApp();
+    toast("Pengaturan pembayaran disimpan.", "ok");
   }
 
   /* ---------------- job detail ---------------- */
@@ -2575,7 +2838,15 @@ import SIFELA_DATA from "./data.js";
       const ckMethod = t.closest("[data-checkout-method]");
       if (ckMethod) { state.checkout.method = ckMethod.dataset.checkoutMethod; renderCheckout(); return; }
 
-      if (t.closest("[data-pay]")) { payNow(); return; }
+      if (t.closest("[data-pay]")) { submitPayment(); return; }
+
+      const proofBtn = t.closest("[data-pay-proof]");
+      if (proofBtn) { openSignedDoc("payment_proofs", proofBtn.dataset.payProof); return; }
+
+      const decideBtn = t.closest("[data-pay-decision]");
+      if (decideBtn) { decidePayment(decideBtn.dataset.payId, decideBtn.dataset.payDecision); return; }
+
+      if (t.closest("#qris-upload")) { savePaymentSettings(); return; }
 
       const threadBtn = t.closest("[data-thread]");
       if (threadBtn) {
@@ -2592,8 +2863,14 @@ import SIFELA_DATA from "./data.js";
       const notifBtn = t.closest("[data-notif-href]");
       if (notifBtn) {
         const target = notifBtn.dataset.notifHref;
+        if (target.indexOf("lowongan/") === 0) {
+          location.hash = "#" + target;
+          openDetailFromHash();
+          return;
+        }
         state.tab = target;
         if (target === "pesan") loadMessages().then(renderChat);
+        if (target === "premium") loadPaymentData().then(renderApp);
         renderApp();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
@@ -2780,6 +3057,12 @@ import SIFELA_DATA from "./data.js";
       errEl.textContent = err || "";
       if (!err) {
         await restoreSession();
+        if (state.checkout.afterLogin) {
+          state.checkout.afterLogin = false;
+          showView("payment");
+          renderCheckout();
+          return;
+        }
         enterApp();
       }
     });
@@ -2799,6 +3082,12 @@ import SIFELA_DATA from "./data.js";
       errEl.textContent = err || "";
       if (!err) {
         await restoreSession();
+        if (state.checkout.afterLogin) {
+          state.checkout.afterLogin = false;
+          showView("payment");
+          renderCheckout();
+          return;
+        }
         finishRegistration(true);
       }
     });
@@ -2869,6 +3158,7 @@ import SIFELA_DATA from "./data.js";
     await loadMyApplications();
     await loadMessages();
     await loadNotifications();
+    await loadPaymentData();
     subscribeRealtime();
     return state.user;
   }
@@ -2906,6 +3196,7 @@ import SIFELA_DATA from "./data.js";
     });
 
     await restoreSession();
+    await loadPaymentData();
     await loadJobs();
     openDetailFromHash();
     if (state.user) { enterApp(); return; }
