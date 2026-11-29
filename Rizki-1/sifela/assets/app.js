@@ -3241,6 +3241,7 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
     if ($("#stat-types")) $("#stat-types").textContent = DATA.types.length;
 
     initAnalytics();
+    initScrollEffects();
     bindEvents();
     setAuthTab("login");
     supabase.auth.onAuthStateChange((event, session) => {
@@ -3268,6 +3269,78 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
   function dataOk() {
     return DATA && Array.isArray(DATA.jobs) &&
       Array.isArray(DATA.cities) && Array.isArray(DATA.categories);
+  }
+
+  /* ============================================================
+     SCROLL EFFECTS — progress bar, nav bayang, dan reveal halus
+     ============================================================ */
+  const REVEAL_SELECTOR = [
+    ".hero-copy", ".hero-card", ".section", ".feature", ".steps li",
+    ".cat-tile", ".lj-card", ".price-card", ".mitra-copy", ".mitra-preview",
+    ".job-card", ".panel", ".plan-card", ".page-head"
+  ].join(",");
+
+  let revealObserver = null;
+
+  function upgradeReveals(root) {
+    const nodes = [];
+    if (root && root.nodeType === 1 && root.matches && root.matches(REVEAL_SELECTOR)) nodes.push(root);
+    if (root && root.querySelectorAll) nodes.push.apply(nodes, Array.from(root.querySelectorAll(REVEAL_SELECTOR)));
+
+    nodes.forEach((el, i) => {
+      if (!el || el.dataset.revealReady) return;
+      el.dataset.revealReady = "1";
+      el.classList.add("reveal");
+      el.style.setProperty("--reveal-delay", (Math.min(i, 5) * 55) + "ms");
+      if (revealObserver) revealObserver.observe(el);
+      else el.classList.add("is-visible");
+    });
+    revealInViewport();
+  }
+
+  function revealInViewport() {
+    const h = window.innerHeight || document.documentElement.clientHeight;
+    document.querySelectorAll(".reveal:not(.is-visible)").forEach((el) => {
+      const box = el.getBoundingClientRect();
+      if (box.top < h * .94 && box.bottom > -40) el.classList.add("is-visible");
+    });
+  }
+
+  function initScrollEffects() {
+    const update = () => {
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const scale = Math.min(1, Math.max(0, window.scrollY / max));
+      doc.style.setProperty("--scroll-scale", scale.toFixed(4));
+      doc.style.setProperty("--scroll-shift", Math.round(-window.scrollY * .02) + "px");
+      document.body.classList.toggle("is-scrolled", window.scrollY > 8);
+      revealInViewport();
+    };
+
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+
+    if ("IntersectionObserver" in window) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: .06 });
+    }
+
+    upgradeReveals(document);
+    if ("MutationObserver" in window) {
+      new MutationObserver((mutations) => {
+        mutations.forEach((m) => {
+          Array.from(m.addedNodes).forEach((node) => {
+            if (node.nodeType === 1) upgradeReveals(node);
+          });
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
