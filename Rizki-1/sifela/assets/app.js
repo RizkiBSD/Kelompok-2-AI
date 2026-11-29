@@ -3,6 +3,7 @@
    ============================================================ */
 import { supabase, supabaseUrl } from "./supabase.js";
 import SIFELA_DATA from "./data.js";
+import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
 (function () {
   "use strict";
@@ -937,6 +938,7 @@ import SIFELA_DATA from "./data.js";
       body: text
     });
     if (error) { toast("Gagal mengirim pesan: " + error.message, "warn"); return; }
+    trackEvent("message_sent", { has_job_context: !!parts[1] });
     markRead(key);
     await loadMessages();
     renderChat();
@@ -1775,6 +1777,11 @@ import SIFELA_DATA from "./data.js";
 
       const { error } = await supabase.from("jobs").insert(payload);
       if (error) { toast("Gagal memasang lowongan: " + error.message, "warn"); return; }
+      trackEvent("job_posted", {
+        category: payload.category,
+        city: payload.city,
+        employment_type: payload.employment_type
+      });
       closeModal();
       await loadJobs();
       state.tab = "mitra";
@@ -1858,6 +1865,7 @@ import SIFELA_DATA from "./data.js";
         company_documents: documents
       }).eq("id", currentUid());
       if (error) { toast("Gagal menyimpan profil usaha: " + error.message, "warn"); return; }
+      trackEvent("partner_profile_saved", { has_legal_document: !!file && file.size > 0 });
       state.user.company = {
         name: String(fd.get("company_name")).trim(),
         description: String(fd.get("company_description")).trim(),
@@ -2173,6 +2181,7 @@ import SIFELA_DATA from "./data.js";
     };
     const r = reasons[reason] || reasons.jobs;
     const forPartner = !!reasons[reason] && /^(boost|partnerQuota|partnerStats)$/.test(reason);
+    trackEvent("paywall_view", { reason, audience: forPartner ? "mitra" : "pelamar" });
 
     openModal(
       '<div class="paywall-head">' +
@@ -2211,6 +2220,13 @@ import SIFELA_DATA from "./data.js";
     const plans = product === "mitra" ? PARTNER_PLANS : PLANS;
     state.checkout.product = product;
     state.checkout.planId = planId || plans[0].id;
+    const picked = plans.find(p => p.id === state.checkout.planId) || plans[0];
+    trackEvent("begin_checkout", {
+      product: product,
+      plan_id: picked.id,
+      value: picked.price,
+      currency: "IDR"
+    });
     state.tab = "checkout";
     renderApp();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2254,6 +2270,13 @@ import SIFELA_DATA from "./data.js";
       return;
     }
 
+    trackEvent("payment_proof_submitted", {
+      product: state.checkout.product,
+      plan_id: plan.id,
+      method: state.checkout.method,
+      value: plan.price,
+      currency: "IDR"
+    });
     state.checkout.status = "pending";
     await loadPaymentData();
     renderSuccess();
@@ -2274,6 +2297,7 @@ import SIFELA_DATA from "./data.js";
       reviewed_at: new Date().toISOString()
     }).eq("id", id);
     if (error) { toast("Gagal memperbarui pembayaran: " + error.message, "warn"); return; }
+    trackEvent("admin_payment_decision", { decision: status });
     state.adminLoadedFor = null;
     await loadAdminData();
     await loadPaymentData();
@@ -2309,6 +2333,12 @@ import SIFELA_DATA from "./data.js";
   function openJob(jobId) {
     const job = DATA.jobs.find(j => j.id === jobId);
     if (!job) return;
+    trackEvent("view_item", {
+      item_id: job.id,
+      item_category: job.cat || job.category || "lainnya",
+      item_location: job.city || job.area || "",
+      item_type: job.type || job.employment_type || "gig"
+    });
     if (!state.user) state.user = guestUser();
     const s = scoreJob(job);
     const premium = isPremium();
@@ -2438,6 +2468,10 @@ import SIFELA_DATA from "./data.js";
         toast("Gagal mengirim lamaran: " + error.message, "warn");
         return;
       }
+      trackEvent("submit_application", {
+        job_category: job.cat || job.category || "lainnya",
+        city: job.city || job.area || ""
+      });
       closeModal();
       await loadMyApplications();
       renderApp();
@@ -2547,6 +2581,7 @@ import SIFELA_DATA from "./data.js";
     ["landing", "auth", "app", "payment"].forEach(v => {
       $("#view-" + v).classList.toggle("hidden", v !== name);
     });
+    trackPageView({ view: name });
     window.scrollTo(0, 0);
   }
 
@@ -2583,6 +2618,12 @@ import SIFELA_DATA from "./data.js";
     const globalSearch = $("#global-search");
     if (globalSearch) globalSearch.value = state.filters.q;
     state.filters.radius = Math.min(state.user.profile.radius, isPremium() ? MAX_RADIUS : FREE.maxRadius);
+    trackEvent("search", {
+      source: o.source || "app",
+      city: state.filters.city,
+      category: o.cat || "semua",
+      has_query: !!state.filters.q
+    });
     showView("app");
     renderSidebar();
     renderApp();
@@ -2609,6 +2650,12 @@ import SIFELA_DATA from "./data.js";
     if (!state.user) state.user = guestUser();
     state.checkout.product = "plus";
     state.checkout.planId = PLANS[0].id;
+    trackEvent("begin_checkout", {
+      product: "plus",
+      plan_id: PLANS[0].id,
+      value: PLANS[0].price,
+      currency: "IDR"
+    });
     showView("payment");
     renderCheckout();
     window.scrollTo(0, 0);
@@ -2675,6 +2722,7 @@ import SIFELA_DATA from "./data.js";
   }
 
   async function logout() {
+    trackEvent("logout");
     const { error } = await supabase.auth.signOut();
     if (error) toast("Gagal keluar: " + error.message, "warn");
     state.session = null;
@@ -2707,7 +2755,7 @@ import SIFELA_DATA from "./data.js";
         const dest = goBtn.dataset.go;
         if (dest === "auth") { showView("auth"); setAuthTab(goBtn.dataset.mode || "login"); }
         else if (dest === "akun") openAccount();
-        else if (dest === "cari") openSearch();
+        else if (dest === "cari") openSearch({ source: "nav" });
         else if (dest === "payment") openGuestCheckout();
         else showView(dest);
         return;
@@ -2747,7 +2795,7 @@ import SIFELA_DATA from "./data.js";
 
       const landingCat = t.closest("[data-landing-cat]");
       if (landingCat) {
-        openSearch({ cat: landingCat.dataset.landingCat });
+        openSearch({ cat: landingCat.dataset.landingCat, source: "kategori" });
         return;
       }
 
@@ -2765,7 +2813,7 @@ import SIFELA_DATA from "./data.js";
     const heroForm = $("#hero-search");
     if (heroForm) heroForm.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      openSearch({ q: $("#hero-q").value.trim(), city: $("#hero-city").value });
+      openSearch({ q: $("#hero-q").value.trim(), city: $("#hero-city").value, source: "hero" });
     });
 
     // filter chips (delegated)
@@ -2824,6 +2872,11 @@ import SIFELA_DATA from "./data.js";
       searchTimer = setTimeout(() => {
         state.filters.q = val;
         if (state.tab !== "cari") state.tab = "cari";
+        trackEvent("search", {
+          source: "header",
+          city: state.filters.city,
+          has_query: !!val
+        });
         renderApp();
       }, 180);
     });
@@ -2836,7 +2889,12 @@ import SIFELA_DATA from "./data.js";
       if (ckPlan) { state.checkout.planId = ckPlan.dataset.checkoutPlan; renderCheckout(); return; }
 
       const ckMethod = t.closest("[data-checkout-method]");
-      if (ckMethod) { state.checkout.method = ckMethod.dataset.checkoutMethod; renderCheckout(); return; }
+      if (ckMethod) {
+        state.checkout.method = ckMethod.dataset.checkoutMethod;
+        trackEvent("select_payment_method", { method: state.checkout.method });
+        renderCheckout();
+        return;
+      }
 
       if (t.closest("[data-pay]")) { submitPayment(); return; }
 
@@ -2863,6 +2921,7 @@ import SIFELA_DATA from "./data.js";
       const notifBtn = t.closest("[data-notif-href]");
       if (notifBtn) {
         const target = notifBtn.dataset.notifHref;
+        trackEvent("notification_open", { target: target.indexOf("lowongan/") === 0 ? "job" : target });
         if (target.indexOf("lowongan/") === 0) {
           location.hash = "#" + target;
           openDetailFromHash();
@@ -3056,6 +3115,7 @@ import SIFELA_DATA from "./data.js";
       const err = await login(fd.get("email"), fd.get("password"));
       errEl.textContent = err || "";
       if (!err) {
+        trackEvent("login", { method: "email" });
         await restoreSession();
         if (state.checkout.afterLogin) {
           state.checkout.afterLogin = false;
@@ -3081,6 +3141,7 @@ import SIFELA_DATA from "./data.js";
       });
       errEl.textContent = err || "";
       if (!err) {
+        trackEvent("sign_up", { method: "email", role: fd.get("role") });
         await restoreSession();
         if (state.checkout.afterLogin) {
           state.checkout.afterLogin = false;
@@ -3179,6 +3240,7 @@ import SIFELA_DATA from "./data.js";
     if ($("#stat-cities")) $("#stat-cities").textContent = DATA.cities.length;
     if ($("#stat-types")) $("#stat-types").textContent = DATA.types.length;
 
+    initAnalytics();
     bindEvents();
     setAuthTab("login");
     supabase.auth.onAuthStateChange((event, session) => {

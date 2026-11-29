@@ -24,6 +24,7 @@ Lowongan baru selalu berstatus `pending` sampai admin menyetujuinya.
 | Berkas privat | Supabase Storage: bucket `cvs`, `company_docs`, dan `payment_proofs` |
 | Berkas publik | Supabase Storage: bucket `payment_qris` (QRIS sekali pakai dari admin) |
 | Akses data | Row Level Security (RLS) + trigger validasi |
+| Analitik web | Google Analytics 4 via `gtag.js`, opsional |
 | Deploy | Vercel, root directory `Rizki-1/sifela` |
 
 Tabel utama:
@@ -61,7 +62,11 @@ Skema lengkap ada di [`supabase/schema.sql`](supabase/schema.sql) dan migration 
    ```env
    VITE_SUPABASE_URL=https://PROJECT_ID.supabase.co
    VITE_SUPABASE_ANON_KEY=ANON_PUBLIC_KEY
+   VITE_GA4_MEASUREMENT_ID=G-XXXXXXXXXX
    ```
+
+   `VITE_GA4_MEASUREMENT_ID` boleh dikosongkan bila belum punya GA4. Selama kosong,
+   tidak ada skrip Google yang dimuat dan tidak ada event yang dikirim.
 
 3. Pasang dependency:
 
@@ -209,11 +214,46 @@ Tambahkan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` sebagai environment
 variables di Vercel (Project Settings → Environment Variables), lalu deploy ulang
 setelah perubahan kode atau `vercel.json`.
 
+Untuk mengaktifkan pelacakan web, tambahkan juga `VITE_GA4_MEASUREMENT_ID` dengan
+Measurement ID dari GA4 → Admin → Data Streams → Web (format `G-XXXXXXXXXX`), lalu
+deploy ulang. Karena Vite menyisipkan nilai ini saat build, perubahan environment
+variable perlu diikuti redeploy. Jika variabel kosong atau belum diisi, GA4 tidak
+aktif dan tidak ada permintaan ke Google.
+
 Sebagai cadangan agar deploy otomatis tetap berjalan tanpa konfigurasi dashboard,
 `assets/supabase.js` memiliki nilai default untuk URL dan anon key proyek ini.
 Keduanya adalah data publik dan aksesnya tetap dibatasi RLS. Nilai dari environment
 variable selalu didahulukan daripada nilai default. Jangan pernah
 menyimpan service role key atau DB password di kode, `vercel.json`, atau `.env`.
+
+---
+
+## Google Analytics 4
+
+GA4 dipakai untuk melihat pelacakan kunjungan dan perilaku web, bukan sebagai
+tempat menyimpan data pribadi. Skrip `gtag.js` hanya dimuat bila
+`VITE_GA4_MEASUREMENT_ID` berisi ID yang valid.
+
+Event yang dikirim:
+
+- `page_view` — setiap perpindahan halaman/ tampilan aplikasi (landing, auth, app, pembayaran).
+- `login`, `logout`, `sign_up` — autentikasi, tanpa email atau nama.
+- `search` — sumber pencarian, kota, kategori, dan apakah kata kunci diisi (tanpa kata kuncinya).
+- `view_item` — detail lowongan, berisi ID lowongan, kategori, kota, dan jenis pekerjaan.
+- `submit_application` — lamaran berhasil, tanpa isi CV atau surat.
+- `job_posted`, `partner_profile_saved` — aktivitas mitra, tanpa dokumen legalitas.
+- `message_sent` — pesan berhasil dikirim, tanpa isi pesan atau ID pengguna.
+- `begin_checkout`, `select_payment_method`, `payment_proof_submitted` — alur pembayaran,
+  tanpa nama file bukti, nomor rekening, atau identitas pengguna.
+- `paywall_view`, `notification_open`, `admin_payment_decision` — interaksi tambahan.
+
+Semua parameter dibersihkan di `assets/analytics.js`: kunci seperti `email`,
+`name`, `phone`, `password`, `user_id`, `file`, `path`, `cv`, `cover`, `proof`,
+`query`, dan `search_term` tidak pernah diteruskan ke GA4.
+
+Untuk verifikasi cepat setelah deploy, buka situs dengan ID GA4 aktif lalu cek
+**GA4 → Realtime**. Jika belum muncul, pastikan variabel sudah diisi, sudah
+diredeploy, dan Measurement ID berasal dari web data stream yang benar.
 
 ---
 
@@ -229,3 +269,5 @@ menyimpan service role key atau DB password di kode, `vercel.json`, atau `.env`.
   aktivasi paket hanya terjadi setelah admin menyetujui bukti pembayaran.
 - Notifikasi lowongan Plus dan penanda prioritas pesan dijalankan oleh trigger
   PostgreSQL, sehingga tetap bekerja walau pengguna tidak sedang membuka web.
+- GA4 hanya dipakai untuk analitik kunjungan; data pribadi dan berkas privat tidak
+  dikirim ke Google Analytics.
