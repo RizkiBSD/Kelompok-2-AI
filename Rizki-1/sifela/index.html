@@ -299,12 +299,16 @@
           <p class="form-sub">Masuk untuk membuka pencarian lowongan.</p>
           <label class="field">
             <span>Email</span>
-            <input type="email" name="email" placeholder="nama@kampus.ac.id" autocomplete="email" required>
+            <input type="email" name="email" placeholder="nama@kampus.ac.id" autocomplete="email" autocapitalize="off" spellcheck="false" required>
           </label>
-          <label class="field">
-            <span>Kata sandi</span>
-            <input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
-          </label>
+          <div class="field">
+            <label class="field-label" for="login-password">Kata sandi</label>
+            <div class="password-field">
+              <input id="login-password" type="password" name="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required>
+              <button type="button" class="pw-toggle" data-toggle-password="login-password" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+            </div>
+            <small class="caps-hint" data-caps-hint hidden>Caps Lock aktif — matikan sebelum mengetik.</small>
+          </div>
           <p class="form-error" data-error-for="login"></p>
           <button class="btn btn-primary btn-block" type="submit">Masuk</button>
           <p class="form-alt"><button type="button" class="link" data-reset-password>Lupa kata sandi?</button></p>
@@ -320,7 +324,7 @@
           </label>
           <label class="field">
             <span>Email kampus</span>
-            <input type="email" name="email" placeholder="nama@kampus.ac.id" autocomplete="email" required>
+            <input type="email" name="email" placeholder="nama@kampus.ac.id" autocomplete="email" autocapitalize="off" spellcheck="false" required>
           </label>
           <div class="field">
             <span>Daftar sebagai</span>
@@ -334,10 +338,14 @@
               <span>Kota</span>
               <select name="city" id="reg-city" required></select>
             </label>
-            <label class="field">
-              <span>Kata sandi</span>
-              <input type="password" name="password" placeholder="min. 6 karakter" autocomplete="new-password" required minlength="6">
-            </label>
+            <div class="field">
+              <label class="field-label" for="register-password">Kata sandi</label>
+              <div class="password-field">
+                <input id="register-password" type="password" name="password" placeholder="min. 6 karakter" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required minlength="6">
+                <button type="button" class="pw-toggle" data-toggle-password="register-password" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+              </div>
+              <small class="caps-hint" data-caps-hint hidden>Caps Lock aktif — matikan sebelum mengetik.</small>
+            </div>
           </div>
           <p class="form-error" data-error-for="register"></p>
           <button class="btn btn-primary btn-block" type="submit">Daftar dan Lanjut</button>

@@ -2687,13 +2687,17 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
   async function login(email, password) {
     const { error } = await supabase.auth.signInWithPassword({
-      email: String(email || "").trim(),
+      email: String(email || "").trim().toLowerCase(),
       password: String(password || "")
     });
     if (error) {
-      return error.message === "Invalid login credentials"
-        ? "Email atau kata sandi salah."
-        : error.message;
+      if (error.message === "Invalid login credentials") {
+        return "Email atau kata sandi salah. Periksa huruf besar/kecil dan spasi.";
+      }
+      if (/email not confirmed/i.test(error.message)) {
+        return "Email belum dikonfirmasi. Cek kotak masuk untuk tautan konfirmasi.";
+      }
+      return error.message;
     }
     return null;
   }
@@ -2764,6 +2768,21 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       const authTab = t.closest("[data-auth-tab]");
       if (authTab) { ev.preventDefault(); setAuthTab(authTab.dataset.authTab); return; }
 
+      const pwToggle = t.closest("[data-toggle-password]");
+      if (pwToggle) {
+        ev.preventDefault();
+        const input = document.getElementById(pwToggle.dataset.togglePassword);
+        if (input) {
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          pwToggle.textContent = show ? "Sembunyikan" : "Lihat";
+          pwToggle.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+          pwToggle.setAttribute("aria-pressed", String(show));
+          input.focus();
+        }
+        return;
+      }
+
       const resetBtn = t.closest("[data-reset-password]");
       if (resetBtn) { ev.preventDefault(); resetPassword(); return; }
 
@@ -2808,6 +2827,25 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
       const avatar = t.closest("#avatar-btn");
       if (avatar) { state.tab = "profil"; renderApp(); return; }
+    });
+
+    const updateCapsHint = (ev) => {
+      const input = ev.target && ev.target.closest && ev.target.closest("[data-password-input]");
+      if (!input) return;
+      const field = input.closest(".field");
+      const hint = field && field.querySelector("[data-caps-hint]");
+      if (!hint) return;
+      const caps = typeof ev.getModifierState === "function" && ev.getModifierState("CapsLock");
+      hint.hidden = !caps;
+    };
+    document.addEventListener("keydown", updateCapsHint);
+    document.addEventListener("keyup", updateCapsHint);
+    document.addEventListener("focusout", (ev) => {
+      const input = ev.target && ev.target.closest && ev.target.closest("[data-password-input]");
+      if (!input) return;
+      const field = input.closest(".field");
+      const hint = field && field.querySelector("[data-caps-hint]");
+      if (hint) hint.hidden = true;
     });
 
     const heroForm = $("#hero-search");
