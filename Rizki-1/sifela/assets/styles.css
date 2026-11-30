@@ -2181,8 +2181,9 @@ body.is-scrolled #view-payment .payment-nav { background: rgba(255, 255, 255, .9
 }
 .feature,
 .cat-tile,
-.lj-card,
-.price-card { position: relative; overflow: hidden; }
+.lj-card { position: relative; overflow: hidden; }
+/* Kartu harga tidak boleh di-clip: ribbon "Paling populer" berada di atas tepi kartu. */
+.price-card { position: relative; overflow: visible; }
 .feature::before,
 .cat-tile::before,
 .lj-card::before,
@@ -2192,6 +2193,10 @@ body.is-scrolled #view-payment .payment-nav { background: rgba(255, 255, 255, .9
   inset: 0 0 auto;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(37, 99, 235, .42), transparent);
+}
+#view-landing .price-card .ribbon {
+  z-index: 2;
+  box-shadow: 0 8px 18px -10px rgba(30, 58, 138, .75);
 }
 
 /* animasi muncul saat scroll */
