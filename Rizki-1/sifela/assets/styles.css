@@ -421,7 +421,7 @@ button { font-family: inherit; cursor: pointer; }
 .form-sub { font-size: 14px; color: var(--muted); margin: 6px 0 22px; }
 
 .field { display: block; margin-bottom: 16px; }
-.field > span { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.field > span, .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
 .field input, .field select, .field textarea, .input {
   width: 100%;
   padding: 11px 14px;
@@ -439,6 +439,31 @@ button { font-family: inherit; cursor: pointer; }
   border-color: #1e3a8a;
   box-shadow: 0 0 0 4px rgba(30, 58, 138, .25);
 }
+.password-field { position: relative; }
+.password-field input { padding-right: 72px; }
+.pw-toggle {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--brand-bright);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 9px;
+  border-radius: 8px;
+  line-height: 1.2;
+}
+.pw-toggle:hover { background: var(--brand-soft); }
+.caps-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.caps-hint[hidden] { display: none; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-error {
   color: var(--danger);
