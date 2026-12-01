@@ -1,0 +1,20 @@
+{
+  "name": "sifela-reels",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instagram Reels promosi Sifela.id (1080x1920, 30fps, 18 detik) menggunakan Remotion.",
+  "scripts": {
+    "start": "remotion studio src/index.jsx",
+    "studio": "remotion studio src/index.jsx",
+    "render": "remotion render src/index.jsx SifelaReels out/sifela-reels.mp4 --codec=h264 --pixel-format=yuv420p --color-space=bt709",
+    "still": "remotion still src/index.jsx SifelaReels out/sifela-cover.png --frame=300"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "@remotion/player": "^4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548"
+  }
+}
