@@ -1,0 +1,747 @@
+{
+  "text": "Kuliah makin padat, kebutuhan makin banyak... tapi tiap mau daftar part-time, jadwalnya selalu bentrok! Belum lagi gaji yang nggak jelas, dan jaraknya jauh dari kampus. Tenang! Sekarang ada Sifela dot id. Sistemnya otomatis menyaring shift yang cocok sama jadwal kuliahmu. Upah transparan, dekat kampus, dan tinggal lamar. Cek sekarang di sifela-id dot vercel dot app!",
+  "voice": "id-ID-ArdiNeural",
+  "rate": "+5%",
+  "fps": 30,
+  "audioDuration": 24.312,
+  "durationInFrames": 733,
+  "phrases": [
+    {
+      "text": "Kuliah makin padat, kebutuhan makin banyak...",
+      "start": 0.1095,
+      "end": 2.6214,
+      "words": [
+        {
+          "text": "Kuliah",
+          "start": 0.1095,
+          "end": 0.3714,
+          "duration": 0.2619
+        },
+        {
+          "text": "makin",
+          "start": 0.3714,
+          "end": 0.5857,
+          "duration": 0.2143
+        },
+        {
+          "text": "padat",
+          "start": 0.5857,
+          "end": 1.05,
+          "duration": 0.4643
+        },
+        {
+          "text": "kebutuhan",
+          "start": 1.2762,
+          "end": 1.6929,
+          "duration": 0.4167
+        },
+        {
+          "text": "makin",
+          "start": 1.6929,
+          "end": 1.9071,
+          "duration": 0.2142
+        },
+        {
+          "text": "banyak",
+          "start": 1.9071,
+          "end": 2.3357,
+          "duration": 0.4286
+        }
+      ]
+    },
+    {
+      "text": "Tapi tiap mau daftar part-time, jadwalnya selalu bentrok!",
+      "start": 2.6214,
+      "end": 6.3107,
+      "words": [
+        {
+          "text": "tapi",
+          "start": 2.6214,
+          "end": 2.8714,
+          "duration": 0.25
+        },
+        {
+          "text": "tiap",
+          "start": 2.8714,
+          "end": 3.05,
+          "duration": 0.1786
+        },
+        {
+          "text": "mau",
+          "start": 3.05,
+          "end": 3.181,
+          "duration": 0.131
+        },
+        {
+          "text": "daftar",
+          "start": 3.181,
+          "end": 3.4547,
+          "duration": 0.2738
+        },
+        {
+          "text": "part-time",
+          "start": 3.4548,
+          "end": 4.0024,
+          "duration": 0.5476
+        },
+        {
+          "text": "jadwalnya",
+          "start": 4.2286,
+          "end": 4.7524,
+          "duration": 0.5238
+        },
+        {
+          "text": "selalu",
+          "start": 4.7524,
+          "end": 4.9905,
+          "duration": 0.2381
+        },
+        {
+          "text": "bentrok",
+          "start": 4.9905,
+          "end": 5.5142,
+          "duration": 0.5238
+        }
+      ]
+    },
+    {
+      "text": "Belum lagi gaji yang nggak jelas, dan jaraknya jauh dari kampus.",
+      "start": 6.3107,
+      "end": 10.3119,
+      "words": [
+        {
+          "text": "Belum",
+          "start": 6.3107,
+          "end": 6.5488,
+          "duration": 0.2381
+        },
+        {
+          "text": "lagi",
+          "start": 6.5488,
+          "end": 6.7631,
+          "duration": 0.2143
+        },
+        {
+          "text": "gaji",
+          "start": 6.7631,
+          "end": 7.0488,
+          "duration": 0.2857
+        },
+        {
+          "text": "yang",
+          "start": 7.0488,
+          "end": 7.144,
+          "duration": 0.0953
+        },
+        {
+          "text": "nggak",
+          "start": 7.144,
+          "end": 7.275,
+          "duration": 0.131
+        },
+        {
+          "text": "jelas",
+          "start": 7.275,
+          "end": 7.7631,
+          "duration": 0.4881
+        },
+        {
+          "text": "dan",
+          "start": 7.9893,
+          "end": 8.1797,
+          "duration": 0.1905
+        },
+        {
+          "text": "jaraknya",
+          "start": 8.1798,
+          "end": 8.525,
+          "duration": 0.3453
+        },
+        {
+          "text": "jauh",
+          "start": 8.525,
+          "end": 8.8226,
+          "duration": 0.2976
+        },
+        {
+          "text": "dari",
+          "start": 8.8226,
+          "end": 8.9536,
+          "duration": 0.131
+        },
+        {
+          "text": "kampus",
+          "start": 8.9536,
+          "end": 9.5131,
+          "duration": 0.5595
+        }
+      ]
+    },
+    {
+      "text": "Tenang! Sekarang ada Sifela dot id.",
+      "start": 10.3119,
+      "end": 13.156,
+      "words": [
+        {
+          "text": "Tenang",
+          "start": 10.3119,
+          "end": 10.9429,
+          "duration": 0.631
+        },
+        {
+          "text": "Sekarang",
+          "start": 11.7393,
+          "end": 12.1083,
+          "duration": 0.369
+        },
+        {
+          "text": "ada",
+          "start": 12.1083,
+          "end": 12.275,
+          "duration": 0.1667
+        },
+        {
+          "text": "Sifela",
+          "start": 12.275,
+          "end": 12.6679,
+          "duration": 0.3929
+        },
+        {
+          "text": "dot",
+          "start": 12.6679,
+          "end": 12.8345,
+          "duration": 0.1667
+        },
+        {
+          "text": "id.",
+          "start": 12.8345,
+          "end": 13.156,
+          "duration": 0.3214
+        }
+      ]
+    },
+    {
+      "text": "Sistemnya otomatis menyaring shift yang cocok sama jadwal kuliahmu.",
+      "start": 13.156,
+      "end": 17.0607,
+      "words": [
+        {
+          "text": "Sistemnya",
+          "start": 13.156,
+          "end": 13.5845,
+          "duration": 0.4286
+        },
+        {
+          "text": "otomatis",
+          "start": 13.5845,
+          "end": 14.0488,
+          "duration": 0.4642
+        },
+        {
+          "text": "menyaring",
+          "start": 14.0488,
+          "end": 14.3583,
+          "duration": 0.3095
+        },
+        {
+          "text": "shift",
+          "start": 14.3583,
+          "end": 14.656,
+          "duration": 0.2976
+        },
+        {
+          "text": "yang",
+          "start": 14.656,
+          "end": 14.7869,
+          "duration": 0.131
+        },
+        {
+          "text": "cocok",
+          "start": 14.7869,
+          "end": 15.0845,
+          "duration": 0.2976
+        },
+        {
+          "text": "sama",
+          "start": 15.0845,
+          "end": 15.3226,
+          "duration": 0.2381
+        },
+        {
+          "text": "jadwal",
+          "start": 15.3226,
+          "end": 15.656,
+          "duration": 0.3333
+        },
+        {
+          "text": "kuliahmu",
+          "start": 15.656,
+          "end": 16.2631,
+          "duration": 0.6071
+        }
+      ]
+    },
+    {
+      "text": "Upah transparan, dekat kampus, dan tinggal lamar.",
+      "start": 17.0607,
+      "end": 21.0488,
+      "words": [
+        {
+          "text": "Upah",
+          "start": 17.0607,
+          "end": 17.3345,
+          "duration": 0.2738
+        },
+        {
+          "text": "transparan",
+          "start": 17.3345,
+          "end": 18.0369,
+          "duration": 0.7024
+        },
+        {
+          "text": "dekat",
+          "start": 18.2869,
+          "end": 18.5726,
+          "duration": 0.2857
+        },
+        {
+          "text": "kampus",
+          "start": 18.5726,
+          "end": 19.1083,
+          "duration": 0.5357
+        },
+        {
+          "text": "dan",
+          "start": 19.2869,
+          "end": 19.525,
+          "duration": 0.2381
+        },
+        {
+          "text": "tinggal",
+          "start": 19.525,
+          "end": 19.7869,
+          "duration": 0.2619
+        },
+        {
+          "text": "lamar",
+          "start": 19.7869,
+          "end": 20.2512,
+          "duration": 0.4643
+        }
+      ]
+    },
+    {
+      "text": "Cek sekarang di sifela-id dot vercel dot app!",
+      "start": 21.0488,
+      "end": 23.5131,
+      "words": [
+        {
+          "text": "Cek",
+          "start": 21.0488,
+          "end": 21.2274,
+          "duration": 0.1786
+        },
+        {
+          "text": "sekarang",
+          "start": 21.2274,
+          "end": 21.5964,
+          "duration": 0.369
+        },
+        {
+          "text": "di",
+          "start": 21.5964,
+          "end": 21.6678,
+          "duration": 0.0714
+        },
+        {
+          "text": "sifela-id",
+          "start": 21.6679,
+          "end": 22.3345,
+          "duration": 0.6667
+        },
+        {
+          "text": "dot",
+          "start": 22.3345,
+          "end": 22.525,
+          "duration": 0.1905
+        },
+        {
+          "text": "vercel",
+          "start": 22.525,
+          "end": 22.9179,
+          "duration": 0.3929
+        },
+        {
+          "text": "dot",
+          "start": 22.9179,
+          "end": 23.0845,
+          "duration": 0.1667
+        },
+        {
+          "text": "app",
+          "start": 23.0845,
+          "end": 23.5131,
+          "duration": 0.4286
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "text": "Kuliah",
+      "start": 0.1095,
+      "end": 0.3714,
+      "duration": 0.2619
+    },
+    {
+      "text": "makin",
+      "start": 0.3714,
+      "end": 0.5857,
+      "duration": 0.2143
+    },
+    {
+      "text": "padat",
+      "start": 0.5857,
+      "end": 1.05,
+      "duration": 0.4643
+    },
+    {
+      "text": "kebutuhan",
+      "start": 1.2762,
+      "end": 1.6929,
+      "duration": 0.4167
+    },
+    {
+      "text": "makin",
+      "start": 1.6929,
+      "end": 1.9071,
+      "duration": 0.2142
+    },
+    {
+      "text": "banyak",
+      "start": 1.9071,
+      "end": 2.3357,
+      "duration": 0.4286
+    },
+    {
+      "text": "tapi",
+      "start": 2.6214,
+      "end": 2.8714,
+      "duration": 0.25
+    },
+    {
+      "text": "tiap",
+      "start": 2.8714,
+      "end": 3.05,
+      "duration": 0.1786
+    },
+    {
+      "text": "mau",
+      "start": 3.05,
+      "end": 3.181,
+      "duration": 0.131
+    },
+    {
+      "text": "daftar",
+      "start": 3.181,
+      "end": 3.4547,
+      "duration": 0.2738
+    },
+    {
+      "text": "part-time",
+      "start": 3.4548,
+      "end": 4.0024,
+      "duration": 0.5476
+    },
+    {
+      "text": "jadwalnya",
+      "start": 4.2286,
+      "end": 4.7524,
+      "duration": 0.5238
+    },
+    {
+      "text": "selalu",
+      "start": 4.7524,
+      "end": 4.9905,
+      "duration": 0.2381
+    },
+    {
+      "text": "bentrok",
+      "start": 4.9905,
+      "end": 5.5142,
+      "duration": 0.5238
+    },
+    {
+      "text": "Belum",
+      "start": 6.3107,
+      "end": 6.5488,
+      "duration": 0.2381
+    },
+    {
+      "text": "lagi",
+      "start": 6.5488,
+      "end": 6.7631,
+      "duration": 0.2143
+    },
+    {
+      "text": "gaji",
+      "start": 6.7631,
+      "end": 7.0488,
+      "duration": 0.2857
+    },
+    {
+      "text": "yang",
+      "start": 7.0488,
+      "end": 7.144,
+      "duration": 0.0953
+    },
+    {
+      "text": "nggak",
+      "start": 7.144,
+      "end": 7.275,
+      "duration": 0.131
+    },
+    {
+      "text": "jelas",
+      "start": 7.275,
+      "end": 7.7631,
+      "duration": 0.4881
+    },
+    {
+      "text": "dan",
+      "start": 7.9893,
+      "end": 8.1797,
+      "duration": 0.1905
+    },
+    {
+      "text": "jaraknya",
+      "start": 8.1798,
+      "end": 8.525,
+      "duration": 0.3453
+    },
+    {
+      "text": "jauh",
+      "start": 8.525,
+      "end": 8.8226,
+      "duration": 0.2976
+    },
+    {
+      "text": "dari",
+      "start": 8.8226,
+      "end": 8.9536,
+      "duration": 0.131
+    },
+    {
+      "text": "kampus",
+      "start": 8.9536,
+      "end": 9.5131,
+      "duration": 0.5595
+    },
+    {
+      "text": "Tenang",
+      "start": 10.3119,
+      "end": 10.9429,
+      "duration": 0.631
+    },
+    {
+      "text": "Sekarang",
+      "start": 11.7393,
+      "end": 12.1083,
+      "duration": 0.369
+    },
+    {
+      "text": "ada",
+      "start": 12.1083,
+      "end": 12.275,
+      "duration": 0.1667
+    },
+    {
+      "text": "Sifela",
+      "start": 12.275,
+      "end": 12.6679,
+      "duration": 0.3929
+    },
+    {
+      "text": "dot",
+      "start": 12.6679,
+      "end": 12.8345,
+      "duration": 0.1667
+    },
+    {
+      "text": "id.",
+      "start": 12.8345,
+      "end": 13.156,
+      "duration": 0.3214
+    },
+    {
+      "text": "Sistemnya",
+      "start": 13.156,
+      "end": 13.5845,
+      "duration": 0.4286
+    },
+    {
+      "text": "otomatis",
+      "start": 13.5845,
+      "end": 14.0488,
+      "duration": 0.4642
+    },
+    {
+      "text": "menyaring",
+      "start": 14.0488,
+      "end": 14.3583,
+      "duration": 0.3095
+    },
+    {
+      "text": "shift",
+      "start": 14.3583,
+      "end": 14.656,
+      "duration": 0.2976
+    },
+    {
+      "text": "yang",
+      "start": 14.656,
+      "end": 14.7869,
+      "duration": 0.131
+    },
+    {
+      "text": "cocok",
+      "start": 14.7869,
+      "end": 15.0845,
+      "duration": 0.2976
+    },
+    {
+      "text": "sama",
+      "start": 15.0845,
+      "end": 15.3226,
+      "duration": 0.2381
+    },
+    {
+      "text": "jadwal",
+      "start": 15.3226,
+      "end": 15.656,
+      "duration": 0.3333
+    },
+    {
+      "text": "kuliahmu",
+      "start": 15.656,
+      "end": 16.2631,
+      "duration": 0.6071
+    },
+    {
+      "text": "Upah",
+      "start": 17.0607,
+      "end": 17.3345,
+      "duration": 0.2738
+    },
+    {
+      "text": "transparan",
+      "start": 17.3345,
+      "end": 18.0369,
+      "duration": 0.7024
+    },
+    {
+      "text": "dekat",
+      "start": 18.2869,
+      "end": 18.5726,
+      "duration": 0.2857
+    },
+    {
+      "text": "kampus",
+      "start": 18.5726,
+      "end": 19.1083,
+      "duration": 0.5357
+    },
+    {
+      "text": "dan",
+      "start": 19.2869,
+      "end": 19.525,
+      "duration": 0.2381
+    },
+    {
+      "text": "tinggal",
+      "start": 19.525,
+      "end": 19.7869,
+      "duration": 0.2619
+    },
+    {
+      "text": "lamar",
+      "start": 19.7869,
+      "end": 20.2512,
+      "duration": 0.4643
+    },
+    {
+      "text": "Cek",
+      "start": 21.0488,
+      "end": 21.2274,
+      "duration": 0.1786
+    },
+    {
+      "text": "sekarang",
+      "start": 21.2274,
+      "end": 21.5964,
+      "duration": 0.369
+    },
+    {
+      "text": "di",
+      "start": 21.5964,
+      "end": 21.6678,
+      "duration": 0.0714
+    },
+    {
+      "text": "sifela-id",
+      "start": 21.6679,
+      "end": 22.3345,
+      "duration": 0.6667
+    },
+    {
+      "text": "dot",
+      "start": 22.3345,
+      "end": 22.525,
+      "duration": 0.1905
+    },
+    {
+      "text": "vercel",
+      "start": 22.525,
+      "end": 22.9179,
+      "duration": 0.3929
+    },
+    {
+      "text": "dot",
+      "start": 22.9179,
+      "end": 23.0845,
+      "duration": 0.1667
+    },
+    {
+      "text": "app",
+      "start": 23.0845,
+      "end": 23.5131,
+      "duration": 0.4286
+    }
+  ],
+  "keywords": [
+    "banyak",
+    "bentrok",
+    "cek",
+    "cocok",
+    "dekat",
+    "gaji",
+    "gratis",
+    "jadwal",
+    "jaraknya",
+    "jauh",
+    "jelas",
+    "kampus",
+    "kuliahmu",
+    "lamar",
+    "menyaring",
+    "nggak",
+    "otomatis",
+    "padat",
+    "sekarang",
+    "shift",
+    "sifela",
+    "tenang",
+    "transparan",
+    "upah"
+  ]
+}
