@@ -5,15 +5,13 @@ import { DURATION, FPS, HEIGHT, WIDTH } from './theme';
 
 export const RemotionRoot = () => {
   return (
-    <>
-      <Composition
-        id="SifelaReels"
-        component={SifelaReels}
-        durationInFrames={DURATION}
-        fps={FPS}
-        width={WIDTH}
-        height={HEIGHT}
-      />
-    </>
+    <Composition
+      id="SifelaReels"
+      component={SifelaReels}
+      durationInFrames={DURATION}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
   );
 };
