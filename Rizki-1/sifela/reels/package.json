@@ -7,6 +7,7 @@
     "start": "remotion studio src/index.jsx",
     "studio": "remotion studio src/index.jsx",
     "voice": "py scripts/generate_voice.py",
+    "audio": "py scripts/generate_audio.py",
     "render": "remotion render src/index.jsx SifelaReels out/sifela-reels.mp4 --codec=h264 --pixel-format=yuv420p --color-space=bt709",
     "still": "remotion still src/index.jsx SifelaReels out/sifela-cover.png --frame=690"
   },

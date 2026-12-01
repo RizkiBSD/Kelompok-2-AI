@@ -9,7 +9,7 @@ kamera zoom/pan/shake, dan subtitle karaoke per frasa.
 - FPS: **30**
 - Durasi: **24,43 detik** (**733 frame**) — mengikuti panjang asli `public/narasi.mp3` (24,312 detik)
 - Komposisi default: `SifelaReels`
-- Audio: narasi `id-ID-ArdiNeural` (edge-tts, rate `+5%`) di `public/narasi.mp3`
+- Audio: narasi `id-ID-ArdiNeural` (edge-tts, rate `+5%`) + BGM upbeat 110 BPM + SFX pop/whoosh
 
 ## Struktur scene
 Batas scene dihitung otomatis dari timing frasa narasi (`SCENE_BOUNDS` di `src/theme.js`).
@@ -33,6 +33,25 @@ outfit `hoodie | apron`, plus blink/bob/tilt halus per frame.
 - kata muncul dengan animasi `spring`, kata yang belum diucapkan diredupkan,
 - kata kunci diberi highlight kuning/biru,
 - font tebal rounded **Baloo 2**, kotak latar kontras, posisi bawah-tengah safe-zone IG.
+
+## Musik latar & efek suara
+`scripts/generate_audio.py` menyintesis semua audio secara offline (numpy, tanpa sample eksternal):
+
+- `public/bgm.mp3` — instrumental upbeat 110 BPM: marimba/bell pluck hangat dengan progresi
+  **C–G–Am–F**, bassline oktaf rendah mengikuti ketukan akor, soft kick di ketukan 1 & 3,
+  hi-hat halus di ketukan genap. Durasi mengikuti video (≈24,4 dtk).
+- `public/sfx-pop.mp3` — pop gelembung lembut 0,15 dtk (munculnya kartu/tombol CTA).
+- `public/sfx-whoosh.mp3` — whoosh angin bandpass 0,3 dtk (pergantian scene).
+
+Mixing di `src/SifelaReels.jsx`:
+- BGM volume dinamis lewat `interpolate`: fade-in 0,8 dtk → **0,15** selama narasi →
+  **0,25** di bagian CTA → fade-out 1,5 dtk terakhir.
+- Whoosh volume **0,25** di transisi Scene 2, 3, dan 4.
+- Pop volume **0,3** saat tombol CTA muncul.
+
+```powershell
+py scripts/generate_audio.py   # atau: npm run audio
+```
 
 ## Safe zone IG Reels
 Konten utama dijaga di dalam `x 88–992`, `y 180–1640`; subtitle di area bawah-tengah
@@ -74,7 +93,7 @@ Output: `out/sifela-cover.png` (frame 690, scene CTA).
 
 ## Catatan
 - Font Google (`Baloo 2`, `Plus Jakarta Sans`, `Space Grotesk`) di-bundle via `@remotion/google-fonts`.
-- Narasi sudah menyatu di MP4; musik trending bisa ditambahkan langsung dari aplikasi Instagram saat upload.
+- Narasi, BGM, dan SFX sudah menyatu di MP4 dengan headroom aman. Menambahkan musik trending dari Instagram bersifat opsional dan sebaiknya volumenya direndahkan agar tidak menutupi narasi.
 - Proyek ini terpisah dari app Vite utama Sifela agar tidak memengaruhi deploy Vercel produksi.
 
 ## Upload ke Instagram
