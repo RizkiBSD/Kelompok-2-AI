@@ -7,15 +7,14 @@
 <meta name="description" content="Pesan makanan kantin kampus dari HP, tanpa perlu ikut antri. Scan QR di meja, pesan, ambil saat siap.">
 
 <!-- ============================================================
-     GA4 — GANTI G-XXXXXXXXXX DENGAN MEASUREMENT ID DARI RIZKI
-     Letaknya: Google Analytics > Admin > Data Streams > Web > Measurement ID
+     GA4 : Measurement ID sudah terpasang (G-CMEZGER79N)
      ============================================================ -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CMEZGER79N"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){ dataLayer.push(arguments); }
   gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
+  gtag('config', 'G-CMEZGER79N');
 </script>
 
 <style>
@@ -521,6 +520,42 @@
   </div>
 </section>
 
+<!-- ======================= PAKET / PENDAPATAN PEMILIK ======================= -->
+<section id="paket">
+  <div class="container">
+    <div class="section-label">Berlangganan</div>
+    <h2>Pesan tetap, atau jadi bagian dari solusi.</h2>
+    <p class="section-sub">
+      Mahasiswa tetap bisa daftar gratis. Paket berbayar untuk pemilik kantin masih
+      disiapkan — daftar minat dulu, dan kami kabari begitu pembayaran dibuka.
+    </p>
+
+    <!--
+      MONETISASI DITUNDA:
+      Paket berbayar masih berupa "daftar minat". Pembayaran (Midtrans)
+      bisa diaktifkan lagi nanti tanpa mengubah struktur form.
+    -->
+    <div class="fitur-grid">
+      <div class="fitur-card reveal">
+        <div class="fitur-icon">🍜</div>
+        <h3>Akses Gratis</h3>
+        <p>Daftar untuk dapat kabar saat KantinKilat hadir di kampusmu. Tanpa biaya.</p>
+        <a href="#daftar" class="btn btn-ghost" data-ga="pilih_gratis">Daftar gratis</a>
+      </div>
+      <div class="fitur-card reveal">
+        <div class="fitur-icon">⚡</div>
+        <h3>Kartu Langganan <span class="tag-baru">SEGERA HADIR</span></h3>
+        <p>Prioritas pesanan dan dukungan biaya operasional. Pembayaran belum dibuka — daftar minat dulu, tanpa biaya.</p>
+        <a href="#daftar" class="btn btn-primary" data-ga="pilih_langganan">Daftar minat</a>
+      </div>
+    </div>
+    <p class="hero-note">
+      Untuk sementara semua pendaftaran gratis. Data pendaftar masuk ke pemilik
+      website lewat Formspree.
+    </p>
+  </div>
+</section>
+
 <!-- ======================= CTA ======================= -->
 <section id="cta">
   <div class="container">
@@ -546,15 +581,21 @@
 
     <!--
       ============================================================
-      CARA MENYAMBUNGKAN FORM (OPSI A — Formspree, paling gampang):
-        1. Daftar di https://formspree.io
-        2. Buat form baru, copy endpoint (contoh: https://formspree.io/f/abcdwxyz)
-        3. Ganti "https://formspree.io/f/GANTI-DENGAN-ENDPOINT-KAMU" di bawah
+      CARA MENYAMBUNGKAN FORM (OPSI A — Formspree, sudah terpasang):
+        Endpoint: https://formspree.io/f/mqpqjjwj
+        Kalau Formspree penuh, ganti ke Google Form / endpoint baru.
       ============================================================
     -->
+    <div class="form-box reveal" style="margin-bottom:20px">
+      <p style="font-size:14px; color:var(--abu); margin:0">
+        <strong>Untuk sementara semua paket gratis.</strong> Isi form ini untuk masuk
+        daftar tunggu atau menyatakan minat pada paket berbayar. Data langsung masuk
+        ke pemilik website lewat Formspree.
+      </p>
+    </div>
     <div class="form-box reveal">
       <form id="formDaftar"
-            action="https://formspree.io/f/GANTI-DENGAN-ENDPOINT-KAMU"
+            action="https://formspree.io/f/mqpqjjwj"
             method="POST">
         <div class="field">
           <label for="nama">Nama lengkap</label>
@@ -577,6 +618,16 @@
             <option>Pengurus kampus / BEM</option>
           </select>
           <small>Kalau kamu pemilik kantin, kami akan bantu pasang QR di meja.</small>
+        </div>
+        <div class="field">
+          <label for="paket">Paket</label>
+          <select id="paket" name="paket" required>
+            <option value="">— Pilih —</option>
+            <option value="gratis">Gratis — daftar tunggu</option>
+            <option value="minat_langganan">Tertarik Kartu Langganan — kabari saat dibuka</option>
+            <option value="dukung">Dukung KantinKilat — kabari saat dibuka</option>
+          </select>
+          <small>Paket berbayar belum dibuka. Pilih "tertarik" kalau mau dikabari lebih dulu.</small>
         </div>
         <button type="submit" class="btn btn-primary" data-ga="form_submit">Daftar Sekarang</button>
         <div class="form-msg" id="formMsg"></div>
@@ -677,40 +728,51 @@ document.addEventListener('click', function (e) {
     }
   });
 
-  form.addEventListener('submit', function (e) {
-    if (form.action.indexOf('GANTI-DENGAN-ENDPOINT') !== -1) {
-      e.preventDefault();
-      msg.className = 'form-msg err';
-      msg.textContent = 'Form belum tersambung. (Catatan untuk pengelola: ganti endpoint Formspree.)';
-      track('form_error', { event_category: 'form', reason: 'endpoint_belum_disetel' });
-      return;
-    }
+  function tampilPesan(tipe, teks) {
+    msg.className = 'form-msg ' + tipe;
+    msg.textContent = teks;
+  }
 
-    e.preventDefault();
-    track('form_submit_attempt', { event_category: 'form', form_name: 'daftar_kantinkilat' });
-
+  function kirimKePemilik(orderId, paket) {
     var data = new FormData(form);
-    fetch(form.action, {
+    if (orderId) data.append('order_id', orderId);
+    data.append('status_pembayaran', 'belum_berlaku');
+
+    return fetch(form.action, {
       method: 'POST',
       body: data,
       headers: { 'Accept': 'application/json' }
     }).then(function (res) {
-      if (res.ok) {
-        track('form_success', {
-          event_category: 'form',
-          form_name: 'daftar_kantinkilat',
-          peran: data.get('peran') || 'tidak_diisi'
-        });
-        msg.className = 'form-msg ok';
-        msg.textContent = 'Berhasil! Kami akan hubungi kamu lewat email/WA.';
-        form.reset();
-      } else {
-        throw new Error('gagal');
-      }
-    }).catch(function () {
-      track('form_error', { event_category: 'form', reason: 'network' });
-      msg.className = 'form-msg err';
-      msg.textContent = 'Gagal mengirim. Coba lagi sebentar lagi.';
+      if (!res.ok) throw new Error('gagal');
+      track('form_success', {
+        event_category: 'form',
+        form_name: 'daftar_kantinkilat',
+        peran: data.get('peran') || 'tidak_diisi',
+        paket: paket,
+        order_id: orderId || 'tidak_ada'
+      });
+      tampilPesan('ok', 'Berhasil! Data kamu sudah masuk. Kami akan hubungi lewat email/WA.');
+      form.reset();
+    });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (form.action.indexOf('GANTI-DENGAN-ENDPOINT') !== -1) {
+      tampilPesan('err', 'Form belum tersambung. (Catatan untuk pengelola: ganti endpoint Formspree.)');
+      track('form_error', { event_category: 'form', reason: 'endpoint_belum_disetel' });
+      return;
+    }
+
+    var paket = (document.getElementById('paket') || {}).value || 'gratis';
+    track('form_submit_attempt', {
+      event_category: 'form',
+      form_name: 'daftar_kantinkilat',
+      paket: paket
+    });
+
+    kirimKePemilik(null, paket).catch(function () {
+      tampilPesan('err', 'Gagal mengirim. Coba lagi sebentar lagi.');
     });
   });
 })();
