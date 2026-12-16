@@ -71,7 +71,8 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       ewallet_number: "0895375521153", qris_version: 0, note: ""
     },
     realtime: null,
-    detailId: null
+    detailId: null,
+    jobsStatus: "idle" /* idle | loading | ready | error */
   };
 
   /* ---------------- helper ---------------- */
@@ -497,13 +498,21 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
   async function loadJobs() {
     const now = new Date().toISOString();
+    state.jobsStatus = "loading";
+    renderLanding();
     const { data, error } = await supabase
       .from("jobs")
       .select("*, profiles!jobs_employer_id_fkey(company_name, full_name, is_verified)")
       .or("expires_at.is.null,expires_at.gt." + now)
       .order("created_at", { ascending: false });
-    if (error) { toast("Gagal memuat lowongan: " + error.message, "warn"); return; }
+    if (error) {
+      state.jobsStatus = "error";
+      renderLanding();
+      toast("Gagal memuat lowongan: " + error.message, "warn");
+      return;
+    }
     DATA.jobs = (data || []).map(mapJob);
+    state.jobsStatus = "ready";
     if ($("#stat-jobs")) $("#stat-jobs").textContent = publicJobs().length;
     renderLanding();
   }
@@ -525,18 +534,29 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
     const jobHost = $("#landing-jobs");
     if (jobHost) {
-      jobHost.innerHTML = jobs.length
-        ? jobs.slice(0, 6).map(j =>
-            '<button class="lj-card" data-job="' + esc(j.id) + '">' +
-              '<span class="lj-logo">' + ICONS[j.cat] + "</span>" +
-              '<span class="lj-body">' +
-                "<strong>" + esc(j.title) + "</strong>" +
-                '<span class="lj-org">' + esc(j.org) + "</span>" +
-                '<span class="lj-meta">' + esc(areaText(j)) + " · " + esc(daysText(j)) + "</span>" +
-              "</span>" +
-              '<span class="lj-side"><b>' + esc(payLabel(j)) + "</b><small>Lihat detail →</small></span>" +
-            "</button>").join("")
-        : '<p class="lj-empty">Lowongan akan muncul di sini setelah tersedia.</p>';
+      let jobHtml;
+      if (state.jobsStatus === "error") {
+        jobHtml = '<div class="lj-empty">' +
+          "<p>Lowongan belum bisa dimuat. Periksa koneksi internet Anda, lalu coba lagi.</p>" +
+          '<button type="button" class="btn btn-outline btn-sm" data-retry-jobs>Coba lagi</button>' +
+        "</div>";
+      } else if (state.jobsStatus === "loading" || state.jobsStatus === "idle") {
+        jobHtml = '<p class="lj-empty">Memuat lowongan…</p>';
+      } else if (jobs.length) {
+        jobHtml = jobs.slice(0, 6).map(j =>
+          '<button class="lj-card" data-job="' + esc(j.id) + '">' +
+            '<span class="lj-logo">' + ICONS[j.cat] + "</span>" +
+            '<span class="lj-body">' +
+              "<strong>" + esc(j.title) + "</strong>" +
+              '<span class="lj-org">' + esc(j.org) + "</span>" +
+              '<span class="lj-meta">' + esc(areaText(j)) + " · " + esc(daysText(j)) + "</span>" +
+            "</span>" +
+            '<span class="lj-side"><b>' + esc(payLabel(j)) + "</b><small>Lihat detail →</small></span>" +
+          "</button>").join("");
+      } else {
+        jobHtml = '<p class="lj-empty">Lowongan akan muncul di sini setelah tersedia.</p>';
+      }
+      jobHost.innerHTML = jobHtml;
     }
   }
 
@@ -2812,6 +2832,9 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
         return;
       }
 
+      const retryJobs = t.closest("[data-retry-jobs]");
+      if (retryJobs) { ev.preventDefault(); loadJobs(); return; }
+
       const landingCat = t.closest("[data-landing-cat]");
       if (landingCat) {
         openSearch({ cat: landingCat.dataset.landingCat, source: "kategori" });
@@ -3281,6 +3304,7 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
     initAnalytics();
     initScrollEffects();
     bindEvents();
+    renderLanding(); /* kategori tampil lebih dulu, tidak menunggu data lowongan */
     setAuthTab("login");
     supabase.auth.onAuthStateChange((event, session) => {
       state.session = session || null;
