@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kantin FEB — Pesan Cepat via QR Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- QR Code Generator Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🍽️</div>
+        <div>
+          <h1 class="brand-title">Kantin FEB</h1>
+          <p class="brand-sub">Pesan Cepat Tanpa Antre</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnHistory" class="icon-btn" title="Riwayat Pesanan" aria-label="Riwayat Pesanan">
+          <span>🧾</span>
+          <span class="btn-label">Riwayat</span>
+        </button>
+        <button id="btnQrAdmin" class="icon-btn accent-outline" title="Buat QR Meja" aria-label="Buat QR Meja">
+          <span>📱</span>
+          <span class="btn-label">QR Meja</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Table / Mode Banner -->
+    <section class="table-banner" aria-label="Informasi Meja">
+      <div class="table-info">
+        <span class="status-dot"></span>
+        <div>
+          <div class="table-label">Lokasi Pemesanan</div>
+          <div class="table-value" id="currentTableText">Meja 01 • Dine-In</div>
+        </div>
+      </div>
+      <button id="btnChangeTable" class="btn-pill-small">Ubah Meja</button>
+    </section>
+
+    <!-- Search & Quick Filter -->
+    <section class="controls-sticky">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Cari ayam geprek, soto, es teh, kopi..."
+          autocomplete="off"
+        />
+        <button id="clearSearch" class="clear-search hidden" aria-label="Hapus pencarian">✕</button>
+      </div>
+
+      <div class="category-pills" id="categoryPills" role="tablist" aria-label="Kategori Menu">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Quick Reorder Strip (shown if user has past orders) -->
+    <section id="reorderStrip" class="reorder-strip hidden">
+      <div class="reorder-text">
+        <strong>⚡ Pesan Ulang Cepat?</strong>
+        <span id="reorderSummary"></span>
+      </div>
+      <button id="btnQuickReorder" class="btn-reorder">Pesan Lagi</button>
+    </section>
+
+    <!-- Menu Grid -->
+    <section aria-label="Daftar Menu Kantin FEB">
+      <div class="section-header">
+        <h2 id="menuSectionTitle">Semua Menu</h2>
+        <span class="menu-count" id="menuCount">0 menu</span>
+      </div>
+      <div class="menu-grid" id="menuGrid">
+        <!-- Rendered by JS -->
+      </div>
+      <div id="emptyMenu" class="empty-state hidden">
+        <div class="empty-emoji">🍜</div>
+        <h3>Menu tidak ditemukan</h3>
+        <p>Coba kata kunci lain atau pilih kategori "Semua".</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Floating Cart Bar -->
+  <div id="floatingCart" class="floating-cart hidden" role="region" aria-label="Keranjang Belanja">
+    <div class="floating-cart-inner">
+      <div class="cart-summary-left">
+        <span class="cart-badge" id="cartItemCount">0</span>
+        <div>
+          <div class="cart-total-label">Total Pesanan</div>
+          <div class="cart-total-price" id="cartTotalPrice">Rp 0</div>
+        </div>
+      </div>
+      <button id="btnOpenCheckout" class="btn-checkout">
+        Pesan Sekarang →
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Checkout -->
+  <div id="checkoutModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="checkoutTitle">Konfirmasi Pesanan</h2>
+        <button class="close-btn" data-close="checkoutModal" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Cart Items -->
+        <div class="checkout-section">
+          <div class="checkout-section-head">
+            <h3>Daftar Pesanan</h3>
+            <button id="btnClearCart" class="text-danger-btn">Kosongkan</button>
+          </div>
+          <div id="checkoutItems" class="checkout-items"></div>
+        </div>
+
+        <!-- Customer Details -->
+        <div class="checkout-section">
+          <h3>Detail Pemesan</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="customerName">Nama / NIM (opsional)</label>
+              <input type="text" id="customerName" placeholder="Contoh: Budi - FEB" />
+            </div>
+            <div class="form-group">
+              <label for="orderMode">Tipe Pesanan</label>
+              <select id="orderMode">
+                <option value="Dine-In">Makan di Tempat (Dine-In)</option>
+                <option value="Takeaway">Bungkus (Takeaway)</option>
+              </select>
+            </div>
+            <div class="form-group" id="tableInputGroup">
+              <label for="tableNumberInput">Nomor Meja</label>
+              <input type="text" id="tableNumberInput" placeholder="Contoh: 05" />
+            </div>
+            <div class="form-group full">
+              <label for="orderNote">Catatan Pesanan (opsional)</label>
+              <input type="text" id="orderNote" placeholder="Contoh: Sambal pisah, es batu sedikit" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="checkout-section">
+          <h3>Metode Pembayaran</h3>
+          <div class="payment-options" id="paymentOptions">
+            <label class="payment-card selected">
+              <input type="radio" name="payment" value="QRIS" checked />
+              <span class="pay-icon">📲</span>
+              <div>
+                <strong>QRIS Kantin</strong>
+                <small>GoPay, OVO, DANA, ShopeePay, m-Banking</small>
+              </div>
+            </label>
+            <label class="payment-card">
+              <input type="radio" name="payment" value="Tunai" />
+              <span class="pay-icon">💵</span>
+              <div>
+                <strong>Tunai di Kasir</strong>
+                <small>Bayar langsung saat makanan siap</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="price-box">
+          <div class="price-row">
+            <span>Subtotal</span>
+            <span id="summarySubtotal">Rp 0</span>
+          </div>
+          <div class="price-row">
+            <span>Biaya Layanan</span>
+            <span class="text-green">Gratis</span>
+          </div>
+          <div class="price-row total">
+            <span>Total Bayar</span>
+            <span id="summaryTotal">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnSubmitOrder" class="btn-primary-full">
+          Kirim Pesanan Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Order Receipt & Live Status -->
+  <div id="receiptModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="receiptTitle">Pesanan Terkirim! 🎉</h2>
+        <button class="close-btn" data-close="receiptModal" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="modal-body receipt-body">
+        <div class="queue-card">
+          <div class="queue-label">NOMOR ANTREAN</div>
+          <div class="queue-number" id="receiptQueue">#FEB-001</div>
+          <div class="queue-meta" id="receiptMeta">Meja 01 • QRIS • Estimasi ~6 menit</div>
+        </div>
+
+        <!-- Live Progress Steps -->
+        <div class="status-tracker" id="statusTracker">
+          <div class="step active" data-step="1">
+            <div class="step-dot">1</div>
+            <span>Diterima</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="2">
+            <div class="step-dot">2</div>
+            <span>Dimasak</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="3">
+            <div class="step-dot">3</div>
+            <span>Siap!</span>
+          </div>
+        </div>
+
+        <!-- QRIS Payment Box (shown if payment == QRIS) -->
+        <div id="qrisBox" class="qris-box">
+          <p class="qris-title">Scan QRIS untuk Membayar <strong id="qrisAmount">Rp 0</strong></p>
+          <canvas id="qrisCanvas" width="180" height="180"></canvas>
+          <p class="qris-hint">Tunjukkan bukti bayar saat pesanan diantar/diambil.</p>
+        </div>
+
+        <!-- Receipt Items -->
+        <div class="receipt-items" id="receiptItems"></div>
+
+        <div class="receipt-actions">
+          <button id="btnSendWhatsApp" class="btn-whatsapp">
+            💬 Kirim Struk ke WhatsApp Kasir
+          </button>
+          <button id="btnNewOrder" class="btn-secondary-full">
+            Pesan Menu Lain
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Change Table -->
+  <div id="tableModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tableModalTitle">
+    <div class="modal-sheet compact">
+      <div class="modal-header">
+        <h2 id="tableModalTitle">Pilih Nomor Meja</h2>
+        <button class="close-btn" data-close="tableModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-text">Pilih meja tempat Anda duduk atau pilih Takeaway.</p>
+        <div class="table-grid" id="tableGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: QR Code Generator for Canteen Staff -->
+  <div id="qrAdminModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qrAdminTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="qrAdminTitle">Generator QR Code Meja Kantin FEB</h2>
+        <button class="close-btn" data-close="qrAdminModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-text">
+          Cetak QR Code ini lalu tempel di setiap meja Kantin FEB. Mahasiswa cukup scan kamera HP untuk langsung memesan dengan nomor meja terisi otomatis.
+        </p>
+
+        <div class="qr-controls">
+          <div class="form-group">
+            <label for="qrTableSelect">Nomor Meja</label>
+            <input type="text" id="qrTableSelect" value="01" placeholder="Contoh: 01, A2, VIP" />
+          </div>
+          <div class="form-group">
+            <label for="qrBaseUrl">URL Website (otomatis)</label>
+            <input type="text" id="qrBaseUrl" />
+          </div>
+        </div>
+
+        <div class="qr-preview-card" id="printableQrCard">
+          <div class="qr-card-badge">KANTIN FEB</div>
+          <h3>SCAN UNTUK PESAN CEPAT</h3>
+          <p class="qr-card-sub">Tanpa Antre • Langsung Diantar</p>
+          <div class="qr-canvas-wrap">
+            <canvas id="tableQrCanvas" width="220" height="220"></canvas>
+          </div>
+          <div class="qr-table-pill" id="qrCardTableLabel">MEJA 01</div>
+          <div class="qr-url-preview" id="qrUrlPreview"></div>
+        </div>
+
+        <div class="qr-btn-row">
+          <button id="btnDownloadQr" class="btn-primary-full">⬇️ Download PNG</button>
+          <button id="btnPrintQr" class="btn-secondary-full">🖨️ Cetak Kartu QR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Order History -->
+  <div id="historyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="historyTitle">Riwayat Pesanan</h2>
+        <button class="close-btn" data-close="historyModal" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
