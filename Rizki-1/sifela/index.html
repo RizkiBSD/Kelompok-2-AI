@@ -77,32 +77,68 @@
           </ul>
         </div>
 
-        <div class="hero-card" aria-hidden="true">
-          <div class="hc-head">
-            <span class="dot"></span> Informasi lowongan lengkap
-            <span class="hc-badge">Terbaru</span>
-          </div>
-          <div class="hc-item">
-            <div class="hc-logo">📋</div>
-            <div>
-              <strong>Syarat dibaca jelas</strong>
-              <p>Pendidikan, pengalaman, dan keahlian dijelaskan di setiap lowongan.</p>
-            </div>
-          </div>
-          <div class="hc-item">
-            <div class="hc-logo">🗓️</div>
-            <div>
-              <strong>Jadwal dan upah transparan</strong>
-              <p>Hari kerja, jam, dan nominal upah tampil di satu halaman.</p>
-            </div>
-          </div>
-          <div class="hc-item">
-            <div class="hc-logo">💬</div>
-            <div>
-              <strong>Lamar dan pantau status</strong>
-              <p>Kirim CV lewat Sifela dan cek perkembangan lamaran di akun Anda.</p>
-            </div>
-          </div>
+        <div class="hero-visual">
+          <svg class="hero-svg" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Gradient blob background -->
+            <defs>
+              <linearGradient id="blob-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#2563eb;stop-opacity:0.1" />
+                <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0.05" />
+              </linearGradient>
+              <linearGradient id="card-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#1d4ed8;stop-opacity:1" />
+              </linearGradient>
+            </defs>
+            
+            <!-- Animated blob shape -->
+            <path d="M200,80 C280,60 340,120 350,200 C360,280 320,350 240,370 C160,390 80,360 70,280 C60,200 120,100 200,80 Z" fill="url(#blob-grad)" opacity="0.6" class="blob-shape"/>
+            
+            <!-- Main card mockup -->
+            <g transform="translate(80, 150)">
+              <rect x="0" y="0" width="240" height="280" rx="20" fill="white" stroke="#e2e8f0" stroke-width="1" box-shadow="0 10px 40px rgba(37,99,235,0.15)"/>
+              
+              <!-- Card header -->
+              <circle cx="20" cy="25" r="8" fill="#10b981"/>
+              <text x="40" y="30" font-family="var(--font-display)" font-size="14" font-weight="600" fill="#1e293b">Lowongan Aktif</text>
+              <text x="200" y="30" font-family="var(--font)" font-size="12" font-weight="600" fill="#2563eb" text-anchor="end">60+</text>
+              
+              <!-- Divider -->
+              <line x1="0" y1="45" x2="240" y2="45" stroke="#f1f5f9" stroke-width="1"/>
+              
+              <!-- Card items -->
+              <g>
+                <!-- Item 1 -->
+                <circle cx="20" cy="70" r="6" fill="#f59e0b"/>
+                <text x="35" y="68" font-family="var(--font-display)" font-size="12" font-weight="600" fill="#1e293b">Shift Fleksibel</text>
+                <text x="35" y="82" font-family="var(--font)" font-size="11" fill="#64748b">Kerja sesuai jadwal Anda</text>
+                
+                <!-- Item 2 -->
+                <circle cx="20" cy="120" r="6" fill="#06b6d4"/>
+                <text x="35" y="118" font-family="var(--font-display)" font-size="12" font-weight="600" fill="#1e293b">Upah Jelas</text>
+                <text x="35" y="132" font-family="var(--font)" font-size="11" fill="#64748b">Transparansi gaji penuh</text>
+                
+                <!-- Item 3 -->
+                <circle cx="20" cy="170" r="6" fill="#8b5cf6"/>
+                <text x="35" y="168" font-family="var(--font-display)" font-size="12" font-weight="600" fill="#1e293b">Lamar Mudah</text>
+                <text x="35" y="182" font-family="var(--font)" font-size="11" fill="#64748b">Pantau status aplikasi</text>
+                
+                <!-- Item 4 -->
+                <circle cx="20" cy="220" r="6" fill="#ec4899"/>
+                <text x="35" y="218" font-family="var(--font-display)" font-size="12" font-weight="600" fill="#1e293b">Support 24/7</text>
+                <text x="35" y="232" font-family="var(--font)" font-size="11" fill="#64748b">Bantuan kapan saja</text>
+              </g>
+              
+              <!-- Card footer button -->
+              <rect x="0" y="250" width="240" height="30" rx="8" fill="#2563eb" opacity="0.1"/>
+              <text x="120" y="270" font-family="var(--font)" font-size="12" font-weight="600" fill="#2563eb" text-anchor="middle">Mulai cari lowongan →</text>
+            </g>
+            
+            <!-- Floating elements -->
+            <circle cx="320" cy="100" r="12" fill="#10b981" opacity="0.2" class="float-1"/>
+            <circle cx="60" cy="420" r="8" fill="#f59e0b" opacity="0.15" class="float-2"/>
+            <path d="M340,250 L350,260 L340,270 Z" fill="#2563eb" opacity="0.1" class="float-3"/>
+          </svg>
         </div>
       </div>
     </section>
