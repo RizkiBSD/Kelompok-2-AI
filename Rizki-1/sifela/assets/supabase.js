@@ -10,6 +10,23 @@ const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3Mi
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY
 
+// URL redirect dari tautan pemulihan kata sandi (Supabase menaruh token di hash).
+// Dibaca sebelum klien Supabase memproses dan membersihkan hash URL.
+function readInitialAuthParams() {
+  if (typeof window === 'undefined') return new URLSearchParams()
+  const hash = String(window.location.hash || '').replace(/^#/, '')
+  const search = String(window.location.search || '').replace(/^\?/, '')
+  return new URLSearchParams([hash, search].filter(Boolean).join('&'))
+}
+const initialAuthParams = readInitialAuthParams()
+export const passwordRecoveryLink =
+  initialAuthParams.get('type') === 'recovery' && !!initialAuthParams.get('access_token')
+export const authLinkError =
+  initialAuthParams.get('error_description') ||
+  (initialAuthParams.get('error_code') === 'otp_expired'
+    ? 'Tautan atur ulang sandi sudah kedaluwarsa atau pernah dipakai. Minta tautan baru.'
+    : '')
+
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
     'Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY pada file .env.'

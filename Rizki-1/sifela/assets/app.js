@@ -1,7 +1,7 @@
 /* ============================================================
    Sifela.id — aplikasi dengan backend Supabase
    ============================================================ */
-import { supabase, supabaseUrl } from "./supabase.js";
+import { supabase, supabaseUrl, passwordRecoveryLink, authLinkError } from "./supabase.js";
 import SIFELA_DATA from "./data.js";
 import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
@@ -54,8 +54,13 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
     applications: [],
     employerApplications: [],
     employerLoadedFor: null,
-    admin: { mitra: [], jobs: [], payments: [] },
+    admin: {
+      mitra: [], jobs: [], payments: [], profiles: [], visits: [],
+      counts: {}, visitsAvailable: false, visitsTotal: 0, payFilter: "pending"
+    },
     adminLoadedFor: null,
+    adminLoading: false,
+    recovering: false,
     tab: "beranda",
     filters: {
       q: "", city: "bandung", radius: 10, cats: [], types: [],
@@ -98,7 +103,47 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
   /* nominal penuh untuk halaman harga/pembayaran: Rp29.000 */
   function fmtRpFull(n) {
-    return "Rp" + Number(n).toLocaleString("id-ID");
+    return "Rp" + Number(n || 0).toLocaleString("id-ID");
+  }
+
+  /* ---------------- pelacak kunjungan ringan (tanpa data pribadi) ---------------- */
+  const VISIT_KEY = "sifela.visitor.id";
+  const trackedVisits = {};
+  let visitTrackingDisabled = false;
+
+  function visitorId() {
+    try {
+      let id = localStorage.getItem(VISIT_KEY);
+      if (!id || !/^[a-zA-Z0-9-]{8,64}$/.test(id)) {
+        id = (window.crypto && typeof window.crypto.randomUUID === "function")
+          ? window.crypto.randomUUID()
+          : "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(VISIT_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function trackVisit(view) {
+    if (visitTrackingDisabled) return;
+    const path = "/" + String(view || "landing");
+    if (trackedVisits[path]) return;
+    trackedVisits[path] = true;
+    const row = {
+      visitor_id: visitorId(),
+      path: path.slice(0, 120),
+      referrer: document.referrer ? String(document.referrer).slice(0, 300) : null
+    };
+    supabase.from("site_visits").insert(row).then(({ error }) => {
+      if (error) {
+        trackedVisits[path] = false;
+        if (/relation .* does not exist|schema cache|Could not find the table/i.test(error.message || "")) {
+          visitTrackingDisabled = true;
+        }
+      }
+    }, () => { trackedVisits[path] = false; });
   }
 
   function unitLabel(u) {
@@ -585,36 +630,62 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
   }
 
   async function loadAdminData() {
-    const mitra = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("role", "mitra")
-      .order("created_at", { ascending: false });
-    const jobs = await supabase
-      .from("jobs")
-      .select("*, profiles!jobs_employer_id_fkey(company_name, full_name)")
-      .in("status", ["pending", "rejected"])
-      .order("created_at", { ascending: false });
-    const payments = await supabase
-      .from("payment_confirmations")
-      .select("*")
-      .in("status", ["pending", "rejected"])
-      .order("created_at", { ascending: false });
-    const rows = payments.error ? [] : (payments.data || []);
-    const ids = Array.from(new Set(rows.map(p => p.user_id).filter(Boolean)));
+    const since = new Date(Date.now() - 30 * 86400000).toISOString();
+    const [profilesRes, jobsRes, jobsCountRes, paymentsRes, appsCountRes, visitsRes, visitsCountRes] = await Promise.all([
+      supabase.from("profiles")
+        .select("id, full_name, role, is_verified, company_name, contact, company_documents, plan_type, plan_until, partner_plan_type, partner_plan_until, city, created_at")
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      supabase.from("jobs")
+        .select("*, profiles!jobs_employer_id_fkey(company_name, full_name)")
+        .in("status", ["pending", "rejected"])
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "approved"),
+      supabase.from("payment_confirmations").select("*").order("created_at", { ascending: false }).limit(1000),
+      supabase.from("applications").select("id", { count: "exact", head: true }),
+      supabase.from("site_visits")
+        .select("visitor_id, path, created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(5000),
+      supabase.from("site_visits").select("id", { count: "exact", head: true })
+    ]);
+
+    const profiles = profilesRes.error ? [] : (profilesRes.data || []);
     const names = {};
-    if (ids.length) {
-      const { data: people } = await supabase
-        .from("profiles").select("id, full_name").in("id", ids);
-      (people || []).forEach(p => { names[p.id] = p.full_name; });
-    }
+    profiles.forEach(p => { names[p.id] = p.full_name || "Pengguna Sifela"; });
+    const jobs = jobsRes.error ? [] : (jobsRes.data || []).map(mapJob);
+    const paymentsRaw = paymentsRes.error ? [] : (paymentsRes.data || []);
+    const payments = paymentsRaw.map(p => Object.assign({}, p, {
+      profiles: { full_name: names[p.user_id] || "Pengguna Sifela" }
+    }));
+    const visitsAvailable = !visitsRes.error && !visitsCountRes.error;
+    const visits = visitsAvailable ? (visitsRes.data || []) : [];
+    const countRole = r => profiles.filter(p => p.role === r).length;
+
     state.admin = {
-      mitra: mitra.error ? [] : (mitra.data || []),
-      jobs: jobs.error ? [] : (jobs.data || []).map(mapJob),
-      payments: rows.map(p => Object.assign({}, p, {
-        profiles: { full_name: names[p.user_id] || "Pengguna Sifela" }
-      }))
+      mitra: profiles.filter(p => p.role === "mitra"),
+      jobs: jobs,
+      payments: payments,
+      profiles: profiles,
+      visits: visits,
+      visitsTotal: visitsAvailable ? (visitsCountRes.count || 0) : 0,
+      visitsAvailable: visitsAvailable,
+      counts: {
+        users: profiles.length,
+        pelamar: countRole("pelamar"),
+        mitra: countRole("mitra"),
+        mitraVerified: profiles.filter(p => p.role === "mitra" && p.is_verified).length,
+        jobsApproved: jobsCountRes.count || 0,
+        jobsPending: jobs.filter(j => j.status === "pending").length,
+        jobsRejected: jobs.filter(j => j.status === "rejected").length,
+        applications: appsCountRes.count || 0
+      },
+      payFilter: state.admin.payFilter || "pending"
     };
+    state.adminLoadedFor = currentUid();
+    state.adminLoading = false;
   }
 
   /* ============================================================
@@ -827,12 +898,12 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
 
     if (state.user && state.user.role === "admin") {
       state.realtime.on("postgres_changes", {
-        event: "INSERT", schema: "public", table: "payment_confirmations"
+        event: "*", schema: "public", table: "payment_confirmations"
       }, async () => {
         state.adminLoadedFor = null;
         if (state.tab === "admin") {
           await loadAdminData();
-          renderApp();
+          if (state.tab === "admin") renderApp();
         }
       });
     }
@@ -1900,72 +1971,269 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
   }
 
   /* ============================================================
-     DASHBOARD MODERASI ADMIN
+     DASHBOARD ADMIN
      ============================================================ */
+  function adminPlanName(product, planId) {
+    const list = product === "mitra" ? PARTNER_PLANS : PLANS;
+    const found = list.find(x => x.id === planId);
+    return found ? found.label : String(planId || "-");
+  }
+
+  function adminMethodLabel(method) {
+    return method === "qris" ? "QRIS"
+      : method === "ewallet" ? "E-Wallet"
+      : method === "transfer" ? "Transfer Bank"
+      : String(method || "-");
+  }
+
+  function adminDate(value, withTime) {
+    if (!value) return "-";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "-";
+    const opts = { day: "numeric", month: "short", year: "numeric" };
+    if (withTime) { opts.hour = "2-digit"; opts.minute = "2-digit"; }
+    return d.toLocaleString("id-ID", opts);
+  }
+
+  function adminDayKey(value) {
+    const d = value instanceof Date ? value : new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function adminMonthKey(value) {
+    const d = value instanceof Date ? value : new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+
+  function fmtNumber(n) {
+    return Number(n || 0).toLocaleString("id-ID");
+  }
+
   function renderAdmin() {
     if (!currentUid() || !state.user || state.user.role !== "admin") {
-      $("#app-main").innerHTML = '<div class="page-head"><h2>Moderasi Admin</h2></div>' +
-        emptyState("Akses khusus admin", "Hanya akun dengan role admin yang dapat memverifikasi mitra dan menyetujui lowongan.", "");
+      $("#app-main").innerHTML = '<div class="page-head"><h2>Dashboard Admin</h2></div>' +
+        emptyState("Akses khusus admin", "Hanya akun dengan role admin yang dapat membuka dashboard ini.", "");
       return;
     }
+
     if (state.adminLoadedFor !== currentUid()) {
-      state.adminLoadedFor = currentUid();
-      loadAdminData().then(() => { if (state.tab === "admin") renderApp(); });
+      if (!state.adminLoading) {
+        state.adminLoading = true;
+        loadAdminData()
+          .catch(() => { state.adminLoading = false; })
+          .then(() => { if (state.tab === "admin") renderApp(); });
+      }
+      $("#app-main").innerHTML =
+        '<div class="page-head"><h2>Dashboard Admin</h2><p>Memuat ringkasan pendapatan, kunjungan, dan moderasi...</p></div>' +
+        '<div class="panel adm-loading">Menyiapkan data dashboard...</div>';
+      return;
     }
 
-    const mitraRows = state.admin.mitra.length
-      ? '<div class="app-list">' + state.admin.mitra.map(p => {
+    const admin = state.admin || {};
+    const counts = admin.counts || {};
+    const payments = admin.payments || [];
+    const now = new Date();
+
+    const sumAmount = list => list.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const approved = payments.filter(p => p.status === "approved");
+    const pending = payments.filter(p => p.status === "pending");
+    const rejected = payments.filter(p => p.status === "rejected");
+    const plusApproved = approved.filter(p => p.product !== "mitra");
+    const mitraApproved = approved.filter(p => p.product === "mitra");
+    const totalRevenue = sumAmount(approved);
+    const plusRevenue = sumAmount(plusApproved);
+    const mitraRevenue = sumAmount(mitraApproved);
+    const thisMonth = adminMonthKey(now);
+    const approvedThisMonth = approved.filter(p => adminMonthKey(p.reviewed_at || p.created_at) === thisMonth);
+    const revenueThisMonth = sumAmount(approvedThisMonth);
+    const plusThisMonth = sumAmount(approvedThisMonth.filter(p => p.product !== "mitra"));
+    const mitraThisMonth = sumAmount(approvedThisMonth.filter(p => p.product === "mitra"));
+    const pendingTotal = sumAmount(pending);
+
+    /* pendapatan 6 bulan terakhir */
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        key: adminMonthKey(d),
+        label: d.toLocaleDateString("id-ID", { month: "short" }),
+        year: d.getFullYear(),
+        plus: 0,
+        mitra: 0
+      });
+    }
+    approved.forEach(p => {
+      const d = new Date(p.reviewed_at || p.created_at);
+      if (isNaN(d.getTime())) return;
+      const bucket = months.find(m => m.key === adminMonthKey(d));
+      if (!bucket) return;
+      if (p.product === "mitra") bucket.mitra += Number(p.amount) || 0;
+      else bucket.plus += Number(p.amount) || 0;
+    });
+    const maxMonth = Math.max(1, ...months.map(m => m.plus + m.mitra));
+    const monthChart = months.map(m => {
+      const total = m.plus + m.mitra;
+      const h = total > 0 ? Math.max(8, Math.round(total / maxMonth * 124)) : 0;
+      const title = m.label + " " + m.year + ": " + fmtRpFull(total) +
+        " (Plus " + fmtRpFull(m.plus) + ", Mitra Pro " + fmtRpFull(m.mitra) + ")";
+      return '<div class="adm-col" title="' + esc(title) + '">' +
+        '<span class="adm-col-val">' + (total > 0 ? esc(fmtRp(total)) : "&nbsp;") + '</span>' +
+        '<div class="adm-track"><div class="adm-stack" style="height:' + h + 'px">' +
+          '<span class="adm-seg plus" style="flex:' + (m.plus || 0) + ' 1 0"></span>' +
+          '<span class="adm-seg mitra" style="flex:' + (m.mitra || 0) + ' 1 0"></span>' +
+        '</div></div>' +
+        '<span class="adm-col-label">' + esc(m.label) + '</span>' +
+      '</div>';
+    }).join("");
+
+    const planCatalog = PLANS.map(p => ({ product: "plus", id: p.id, label: p.label }))
+      .concat(PARTNER_PLANS.map(p => ({ product: "mitra", id: p.id, label: p.label })));
+    const planRowsHtml = planCatalog.map(pl => {
+      const rows = approved.filter(p =>
+        (p.product === "mitra" ? "mitra" : "plus") === pl.product && p.plan_id === pl.id);
+      return '<tr><td><span class="adm-pill' + (pl.product === "mitra" ? " gold" : "") + '">' +
+          (pl.product === "mitra" ? "Mitra Pro" : "Sifela Plus") + '</span></td>' +
+        '<td>' + esc(pl.label) + '</td>' +
+        '<td class="num">' + rows.length + '</td>' +
+        '<td class="num"><b>' + fmtRpFull(sumAmount(rows)) + '</b></td></tr>';
+    }).join("");
+
+    /* kunjungan */
+    const visits = admin.visits || [];
+    const visitsAvailable = !!admin.visitsAvailable;
+    const uniqueVisitors = new Set(visits.map(v => v.visitor_id)).size;
+    const todayKey = adminDayKey(now);
+    const weekAgo = Date.now() - 7 * 86400000;
+    const visitsToday = visits.filter(v => adminDayKey(v.created_at) === todayKey).length;
+    const visits7 = visits.filter(v => {
+      const t = new Date(v.created_at).getTime();
+      return !isNaN(t) && t >= weekAgo;
+    }).length;
+    const visits30 = visits.length;
+    const pageCounts = {};
+    visits.forEach(v => {
+      const p = v.path || "/";
+      pageCounts[p] = (pageCounts[p] || 0) + 1;
+    });
+    const topPages = Object.keys(pageCounts)
+      .map(p => ({ path: p, count: pageCounts[p] }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    const dayBuckets = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      dayBuckets.push({
+        key: adminDayKey(d),
+        label: d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+        count: 0
+      });
+    }
+    visits.forEach(v => {
+      const bucket = dayBuckets.find(x => x.key === adminDayKey(v.created_at));
+      if (bucket) bucket.count += 1;
+    });
+    const maxDay = Math.max(1, ...dayBuckets.map(d => d.count));
+    const visitChart = dayBuckets.map(d => {
+      const h = d.count > 0 ? Math.max(4, Math.round(d.count / maxDay * 104)) : 0;
+      return '<div class="adm-col" title="' + esc(d.label + ": " + d.count + " kunjungan") + '">' +
+        '<span class="adm-col-val">' + (d.count > 0 ? d.count : "&nbsp;") + '</span>' +
+        '<div class="adm-track adm-track-sm"><div class="adm-visit-bar" style="height:' + h + 'px"></div></div>' +
+        '<span class="adm-col-label">' + esc(d.label) + '</span>' +
+      '</div>';
+    }).join("");
+
+    /* pembayaran */
+    const payFilter = admin.payFilter || "pending";
+    const filterCounts = {
+      all: payments.length,
+      pending: pending.length,
+      approved: approved.length,
+      rejected: rejected.length
+    };
+    const filteredPayments = payFilter === "all" ? payments : payments.filter(p => p.status === payFilter);
+    const payTabs = [["pending", "Menunggu"], ["approved", "Disetujui"], ["rejected", "Ditolak"], ["all", "Semua"]]
+      .map(pair =>
+        '<button type="button" class="adm-filter' + (payFilter === pair[0] ? " active" : "") +
+        '" data-admin-pay-filter="' + pair[0] + '">' + pair[1] + ' <b>' + filterCounts[pair[0]] + '</b></button>'
+      ).join("");
+    const payRows = filteredPayments.length
+      ? '<div class="app-list">' + filteredPayments.map(p => {
+          const who = rowObject(p.profiles).full_name || "Pengguna Sifela";
+          const product = p.product === "mitra" ? "Mitra Pro" : "Sifela Plus";
+          const plan = adminPlanName(p.product, p.plan_id);
+          const badge = p.status === "approved"
+            ? '<span class="badge badge-verified">Disetujui</span>'
+            : p.status === "pending"
+              ? '<span class="badge badge-urgent">Menunggu</span>'
+              : '<span class="badge badge-type">Ditolak</span>';
+          const actions = '<div class="owner-actions">' +
+            '<button class="btn btn-outline btn-sm" data-pay-proof="' + esc(p.proof_path) + '">Lihat bukti</button>' +
+            (p.status === "pending"
+              ? '<button class="btn btn-primary btn-sm" data-pay-decision="approved" data-pay-id="' + esc(p.id) + '">Setujui</button>' +
+                '<button class="btn btn-ghost btn-sm" data-pay-decision="rejected" data-pay-id="' + esc(p.id) + '">Tolak</button>'
+              : "") +
+            '</div>';
+          return '<div class="app-row"><div>' +
+            '<strong>' + esc(who) + '</strong> ' + badge +
+            '<div class="adm-payrow-meta">' +
+              '<span class="adm-pill' + (p.product === "mitra" ? " gold" : "") + '">' + product + '</span>' +
+              '<span>' + esc(plan) + '</span><span>&bull;</span>' +
+              '<b>' + fmtRpFull(p.amount) + '</b><span>&bull;</span>' +
+              '<span>' + esc(adminMethodLabel(p.method)) + '</span><span>&bull;</span>' +
+              '<span>' + esc(adminDate(p.created_at, true)) + '</span>' +
+              (p.reviewed_at ? '<span>&bull; diproses ' + esc(adminDate(p.reviewed_at, true)) + '</span>' : "") +
+            '</div>' +
+            (p.status !== "pending" && p.note ? '<p class="panel-sub">Catatan: ' + esc(p.note) + '</p>' : "") +
+            '</div>' + actions + '</div>';
+        }).join("") + '</div>'
+      : emptyState(
+          payFilter === "pending" ? "Tidak ada pembayaran menunggu" : "Belum ada data pembayaran",
+          payFilter === "pending"
+            ? "Bukti pembayaran baru dari pengguna akan muncul di sini untuk diverifikasi."
+            : "Transaksi yang sesuai filter akan tampil di sini.",
+          ""
+        );
+
+    /* mitra */
+    const mitra = (admin.mitra || []).slice().sort((a, b) => Number(!!a.is_verified) - Number(!!b.is_verified));
+    const mitraRows = mitra.length
+      ? '<div class="app-list">' + mitra.map(p => {
           const docs = p.company_documents || [];
           return '<div class="app-row">' +
             "<div><strong>" + esc(p.company_name || p.full_name || "Mitra") + "</strong>" +
-              '<div class="job-org">' + esc(p.contact || "-") + " · " + docs.length + " dokumen</div>" +
+              '<div class="job-org">' + esc(p.contact || "-") + " &middot; " + docs.length + " dokumen</div>" +
               '<div class="job-tags">' + docs.map(d =>
                 '<button class="tag link" data-doc="' + esc(d.path) + '" data-doc-bucket="company_docs">' + esc(d.name) + "</button>").join("") + "</div>" +
             "</div>" +
             (p.is_verified
               ? '<span class="app-status">Disetujui</span>'
-              : '<button class="btn btn-primary btn-sm" data-verify-mitra="' + p.id + '">Verifikasi Mitra</button>') +
+              : '<button class="btn btn-primary btn-sm" data-verify-mitra="' + esc(p.id) + '">Verifikasi Mitra</button>') +
             "</div>";
         }).join("") + "</div>"
       : emptyState("Belum ada mitra mendaftar", "Mitra baru akan muncul di sini setelah mendaftar.", "");
 
-    const jobRows = state.admin.jobs.length
-      ? '<div class="app-list">' + state.admin.jobs.map(j =>
+    /* lowongan */
+    const jobRows = (admin.jobs || []).length
+      ? '<div class="app-list">' + admin.jobs.map(j =>
           '<div class="app-row">' +
             "<div><strong>" + esc(j.title) + "</strong>" +
-              '<div class="job-org">' + esc(j.org) + " · " + esc(j.area || j.city) + " · " + payLabel(j) + "</div>" +
+              '<div class="job-org">' + esc(j.org) + " &middot; " + esc(j.area || j.city) + " &middot; " + payLabel(j) + "</div>" +
               '<p class="panel-sub">' + esc((j.desc || "").slice(0, 160)) + "</p></div>" +
             '<div class="owner-actions">' +
-              '<button class="btn btn-outline btn-sm" data-job="' + j.id + '">Lihat</button>' +
-              '<button class="btn btn-primary btn-sm" data-moderate-job="' + j.id + '" data-status="approved">Setujui</button>' +
-              '<button class="btn btn-ghost btn-sm" data-moderate-job="' + j.id + '" data-status="rejected">Tolak</button>' +
+              '<button class="btn btn-outline btn-sm" data-job="' + esc(j.id) + '">Lihat</button>' +
+              '<button class="btn btn-primary btn-sm" data-moderate-job="' + esc(j.id) + '" data-status="approved">Setujui</button>' +
+              '<button class="btn btn-ghost btn-sm" data-moderate-job="' + esc(j.id) + '" data-status="rejected">Tolak</button>' +
             "</div></div>").join("") + "</div>"
       : emptyState("Tidak ada lowongan menunggu", "Lowongan baru dari mitra masuk ke sini dengan status pending.", "");
 
+    /* pengaturan pembayaran */
     const s = state.paymentSettings;
-    const payRows = (state.admin.payments || []).length
-      ? '<div class="app-list">' + state.admin.payments.map(p => {
-          const who = rowObject(p.profiles).full_name || "Pengguna Sifela";
-          const pl = PLANS.concat(PARTNER_PLANS).find(x => x.id === p.plan_id);
-          const when = p.created_at
-            ? new Date(p.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-            : "";
-          return '<div class="app-row"><div><strong>' + esc(who) + "</strong>" +
-            '<div class="job-org">' + esc((p.product === "mitra" ? "Mitra Pro" : "Sifela Plus") +
-              " · " + (pl ? pl.label : p.plan_id) + " · " + fmtRpFull(p.amount) + " · " + when) + "</div>" +
-            (p.status === "rejected" && p.note
-              ? '<p class="panel-sub">Catatan: ' + esc(p.note) + "</p>" : "") +
-            "</div><div class=\"owner-actions\">" +
-            '<button class="btn btn-outline btn-sm" data-pay-proof="' + esc(p.proof_path) + '">Lihat bukti</button>' +
-            '<button class="btn btn-primary btn-sm" data-pay-decision="approved" data-pay-id="' + p.id + '">Setujui</button>' +
-            '<button class="btn btn-ghost btn-sm" data-pay-decision="rejected" data-pay-id="' + p.id + '">Tolak</button>' +
-            "</div></div>";
-        }).join("") + "</div>"
-      : emptyState("Tidak ada pembayaran menunggu", "Bukti pembayaran dari pengguna tampil di sini.", "");
-
     const qris = qrisUrl();
     const paySettings =
-      '<div class="panel"><h3>Pengaturan pembayaran</h3>' +
+      '<div class="panel adm-section"><h3>Pengaturan pembayaran</h3>' +
       '<p class="panel-sub">QRIS berlaku sekali pakai. Unggah QRIS baru untuk setiap transaksi.</p>' +
       (qris ? '<img class="qris-img admin-qris" src="' + esc(qris) + '" alt="QRIS aktif">' : "") +
       '<div class="field-row">' +
@@ -1976,13 +2244,109 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       '<label class="field"><span>QRIS baru (JPG/PNG)</span><input type="file" id="qris-file" accept="image/jpeg,image/png"></label>' +
       '<button class="btn btn-primary btn-sm" id="qris-upload">Simpan pengaturan</button></div>';
 
+    const kpi = (label, value, sub, cls) =>
+      '<div class="adm-kpi' + (cls ? " " + cls : "") + '"><span>' + label + '</span>' +
+      '<strong>' + value + '</strong>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+
+    const head =
+      '<div class="page-head adm-head"><div><h2>Dashboard Admin</h2>' +
+      '<p>Ringkasan pendapatan, kunjungan, pengguna, dan moderasi Sifela.id.</p></div>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-admin-refresh>Muat ulang</button></div>';
+
+    const kpis =
+      kpi("Total pendapatan disetujui", fmtRpFull(totalRevenue),
+        "Sifela Plus " + fmtRpFull(plusRevenue) + " &middot; Mitra Pro " + fmtRpFull(mitraRevenue), "accent") +
+      kpi("Pendapatan bulan ini", fmtRpFull(revenueThisMonth),
+        approvedThisMonth.length + " transaksi disetujui") +
+      kpi("Menunggu verifikasi", String(pending.length),
+        "Potensi " + fmtRpFull(pendingTotal), pending.length ? "gold" : "") +
+      kpi("Pengguna terdaftar", fmtNumber(counts.users || 0),
+        (counts.pelamar || 0) + " pelamar &middot; " + (counts.mitra || 0) + " mitra (" + (counts.mitraVerified || 0) + " terverifikasi)") +
+      kpi("Lowongan tayang", fmtNumber(counts.jobsApproved || 0),
+        (counts.jobsPending || 0) + " menunggu &middot; " + (counts.jobsRejected || 0) + " ditolak") +
+      kpi("Lamaran masuk", fmtNumber(counts.applications || 0), "total lamaran tersimpan") +
+      kpi("Kunjungan 30 hari", visitsAvailable ? fmtNumber(visits30) : "&mdash;",
+        visitsAvailable
+          ? fmtNumber(uniqueVisitors) + " pengunjung unik &middot; total " + fmtNumber(admin.visitsTotal || 0)
+          : "Tabel kunjungan belum aktif");
+
+    const revenuePanel =
+      '<div class="panel adm-section">' +
+        '<div class="adm-panel-head"><div><h3>Pendapatan Sifela Plus &amp; Mitra Pro</h3>' +
+        '<p class="panel-sub">Hanya transaksi berstatus disetujui yang dihitung sebagai pendapatan.</p></div>' +
+        '<span class="adm-pill ok">Total ' + fmtRpFull(totalRevenue) + '</span></div>' +
+        '<div class="adm-substats">' +
+          '<span class="adm-pill">Sifela Plus: ' + fmtRpFull(plusRevenue) + '</span>' +
+          '<span class="adm-pill">Plus bulan ini: ' + fmtRpFull(plusThisMonth) + '</span>' +
+          '<span class="adm-pill gold">Mitra Pro: ' + fmtRpFull(mitraRevenue) + '</span>' +
+          '<span class="adm-pill gold">Mitra bulan ini: ' + fmtRpFull(mitraThisMonth) + '</span>' +
+        '</div>' +
+        '<div class="adm-chart" aria-label="Grafik pendapatan 6 bulan">' + monthChart + '</div>' +
+        '<div class="adm-legend"><span><i class="adm-dot plus"></i>Sifela Plus</span>' +
+          '<span><i class="adm-dot mitra"></i>Mitra Pro</span>' +
+          '<span class="adm-legend-note">Angka di atas batang dalam ringkasan rupiah</span></div>' +
+        '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+          '<th>Produk</th><th>Paket</th><th class="num">Transaksi</th><th class="num">Pendapatan</th>' +
+        '</tr></thead><tbody>' + planRowsHtml + '</tbody></table></div>' +
+      '</div>';
+
+    const visitsPanel =
+      '<div class="panel adm-section">' +
+        '<div class="adm-panel-head"><div><h3>Kunjungan Website</h3>' +
+        '<p class="panel-sub">Dihitung otomatis dari kunjungan halaman di situs, tanpa menyimpan data pribadi.</p></div>' +
+        (visitsAvailable ? '<span class="adm-pill">14 hari terakhir</span>' : "") + '</div>' +
+        (visitsAvailable
+          ? '<div class="adm-substats">' +
+              '<span class="adm-pill">Hari ini: <b>' + fmtNumber(visitsToday) + '</b></span>' +
+              '<span class="adm-pill">7 hari: <b>' + fmtNumber(visits7) + '</b></span>' +
+              '<span class="adm-pill">30 hari: <b>' + fmtNumber(visits30) + '</b></span>' +
+              '<span class="adm-pill">Pengunjung unik 30 hari: <b>' + fmtNumber(uniqueVisitors) + '</b></span>' +
+              '<span class="adm-pill ok">Total kunjungan: <b>' + fmtNumber(admin.visitsTotal || 0) + '</b></span>' +
+            '</div>' +
+            '<div class="adm-chart cols-14" aria-label="Grafik kunjungan 14 hari">' + visitChart + '</div>' +
+            (topPages.length
+              ? '<div class="adm-pages">' + topPages.map(p =>
+                  '<div class="adm-page-item"><span>' + esc(p.path) + '</span><b>' + fmtNumber(p.count) + '</b></div>'
+                ).join("") + '</div>'
+              : "")
+          : '<div class="adm-note"><b>Pelacakan kunjungan belum aktif.</b> Jalankan berkas migrasi ' +
+            '<code>supabase/migrations/20261218090000_admin_dashboard_visits.sql</code> di Supabase SQL Editor, ' +
+            'lalu muat ulang dashboard ini. Setelah itu kunjungan akan tercatat otomatis.</div>') +
+      '</div>';
+
+    const paymentsPanel =
+      '<div class="panel adm-section">' +
+        '<div class="adm-panel-head"><div><h3>Permintaan akses berbayar &amp; riwayat pembayaran</h3>' +
+        '<p class="panel-sub">Bukti pembayaran Sifela Plus dan Mitra Pro yang masuk dari pengguna.</p></div>' +
+        '<span class="adm-pill warn">' + pending.length + ' menunggu</span></div>' +
+        '<div class="adm-filters">' + payTabs + '</div>' + payRows +
+      '</div>';
+
+    const mitraPanel =
+      '<div class="panel adm-section">' +
+        '<div class="adm-panel-head"><div><h3>Mitra &amp; verifikasi</h3>' +
+        '<p class="panel-sub">Mitra baru perlu diverifikasi sebelum bisa memasang lowongan.</p></div>' +
+        '<span class="adm-pill">' + (counts.mitraVerified || 0) + ' / ' + (counts.mitra || 0) + ' terverifikasi</span></div>' +
+        mitraRows +
+      '</div>';
+
+    const jobsPanel =
+      '<div class="panel adm-section">' +
+        '<div class="adm-panel-head"><div><h3>Lowongan menunggu moderasi</h3>' +
+        '<p class="panel-sub">Lowongan baru dari mitra masuk dengan status pending dan wajib disetujui admin.</p></div>' +
+        '<span class="adm-pill">' + (counts.jobsPending || 0) + ' menunggu</span></div>' +
+        jobRows +
+      '</div>';
+
     $("#app-main").innerHTML =
-      '<div class="page-head"><h2>Moderasi Admin</h2>' +
-      "<p>Verifikasi mitra, putuskan lowongan, dan periksa bukti pembayaran.</p></div>" +
-      '<div class="panel"><h3>Mitra menunggu verifikasi</h3>' + mitraRows + "</div>" +
-      '<div class="panel" style="margin-top:14px"><h3>Lowongan menunggu moderasi</h3>' + jobRows + "</div>" +
-      '<div class="panel" style="margin-top:14px"><h3>Pembayaran menunggu verifikasi</h3>' + payRows + "</div>" +
-      '<div style="margin-top:14px">' + paySettings + "</div>";
+      head +
+      '<div class="adm-kpis">' + kpis + '</div>' +
+      revenuePanel +
+      visitsPanel +
+      paymentsPanel +
+      mitraPanel +
+      jobsPanel +
+      paySettings;
   }
 
   async function verifyMitra(id) {
@@ -2178,12 +2542,16 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
   async function resetPassword() {
     const email = String($("#form-login input[name=email]")?.value || "").trim();
     if (!email) { toast("Isi email terlebih dahulu.", "warn"); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      toast("Format email belum benar.", "warn");
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + "/"
     });
     toast(error
       ? "Gagal mengirim tautan: " + error.message
-      : "Tautan atur ulang sandi dikirim ke email Anda.", error ? "warn" : "ok");
+      : "Tautan atur ulang sandi dikirim ke email Anda. Buka tautan tersebut untuk membuat kata sandi baru.", error ? "warn" : "ok");
   }
 
   /* ---------------- paywall ---------------- */
@@ -2602,6 +2970,7 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       $("#view-" + v).classList.toggle("hidden", v !== name);
     });
     trackPageView({ view: name });
+    trackVisit(name);
     window.scrollTo(0, 0);
   }
 
@@ -2682,18 +3051,37 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
   }
 
   function setAuthTab(mode) {
+    const isReset = mode === "reset";
+    const tabs = $(".auth-tabs");
+    if (tabs) tabs.classList.toggle("hidden", isReset);
     $$(".auth-tab").forEach(t => t.classList.toggle("active", t.dataset.authTab === mode));
     $("#form-login").classList.toggle("hidden", mode !== "login");
     $("#form-register").classList.toggle("hidden", mode !== "register");
+    const resetForm = $("#form-reset");
+    if (resetForm) resetForm.classList.toggle("hidden", !isReset);
+    if (!isReset) state.recovering = false;
     $$(".form-error").forEach(e => e.textContent = "");
+  }
+
+  function showResetForm(message) {
+    state.recovering = true;
+    showView("auth");
+    setAuthTab("reset");
+    state.recovering = true;
+    if (message) {
+      const errEl = $('[data-error-for="reset"]');
+      if (errEl) errEl.textContent = message;
+    }
   }
 
   function enterApp() {
     state.filters.city = state.user.profile.city;
     state.filters.radius = Math.min(state.user.profile.radius, isPremium() ? MAX_RADIUS : FREE.maxRadius);
-    state.tab = state.user.role === "mitra"
-      ? "mitra"
-      : (state.user.profile.onboarded ? "cari" : "rekomendasi");
+    state.tab = state.user.role === "admin"
+      ? "admin"
+      : (state.user.role === "mitra"
+        ? "mitra"
+        : (state.user.profile.onboarded ? "cari" : "rekomendasi"));
     showView("app");
     renderSidebar();
     renderApp();
@@ -2945,6 +3333,20 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
     // klik di area aplikasi dan halaman pembayaran memakai penangan yang sama
     function handleMainClick(ev) {
       const t = ev.target;
+
+      const adminRefresh = t.closest("[data-admin-refresh]");
+      if (adminRefresh) {
+        state.adminLoadedFor = null;
+        renderApp();
+        return;
+      }
+
+      const adminPayFilter = t.closest("[data-admin-pay-filter]");
+      if (adminPayFilter) {
+        state.admin.payFilter = adminPayFilter.dataset.adminPayFilter;
+        renderApp();
+        return;
+      }
 
       const ckPlan = t.closest("[data-checkout-plan]");
       if (ckPlan) { state.checkout.planId = ckPlan.dataset.checkoutPlan; renderCheckout(); return; }
@@ -3214,6 +3616,38 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       }
     });
 
+    $("#form-reset").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const pw = String(fd.get("password") || "");
+      const pw2 = String(fd.get("password2") || "");
+      const errEl = $('[data-error-for="reset"]');
+      if (pw.length < 8) {
+        errEl.textContent = "Kata sandi minimal 8 karakter.";
+        return;
+      }
+      if (pw !== pw2) {
+        errEl.textContent = "Ulangi kata sandi dengan sama.";
+        return;
+      }
+      errEl.textContent = "Menyimpan kata sandi baru...";
+      const { error } = await supabase.auth.updateUser({ password: pw });
+      if (error) {
+        const msg = String(error.message || "");
+        errEl.textContent = /session/i.test(msg)
+          ? "Sesi reset tidak ditemukan atau sudah kedaluwarsa. Minta tautan baru dari halaman Masuk."
+          : msg;
+        return;
+      }
+      state.recovering = false;
+      try { history.replaceState(null, "", window.location.pathname); } catch (_) {}
+      trackEvent("password_reset_complete", {});
+      toast("Kata sandi berhasil diperbarui.", "ok");
+      const user = await restoreSession();
+      if (user) enterApp();
+      else { setAuthTab("login"); showView("auth"); }
+    });
+
     // modal backdrop close
     $("#modal-root").addEventListener("click", (ev) => {
       if (ev.target.dataset.closeModal !== undefined) closeModal();
@@ -3308,6 +3742,10 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
     setAuthTab("login");
     supabase.auth.onAuthStateChange((event, session) => {
       state.session = session || null;
+      if (event === "PASSWORD_RECOVERY") {
+        showResetForm();
+        return;
+      }
       if (event === "SIGNED_OUT") {
         state.user = null;
         state.applications = [];
@@ -3320,9 +3758,21 @@ import { initAnalytics, trackEvent, trackPageView } from "./analytics.js";
       }
     });
 
+    if (authLinkError) {
+      showView("auth");
+      setAuthTab("login");
+      const errEl = $('[data-error-for="login"]');
+      if (errEl) errEl.textContent = authLinkError;
+      try { history.replaceState(null, "", window.location.pathname); } catch (_) {}
+    }
+
     await restoreSession();
     await loadPaymentData();
     await loadJobs();
+    if (state.recovering || passwordRecoveryLink) {
+      showResetForm();
+      return;
+    }
     openDetailFromHash();
     if (state.user) { enterApp(); return; }
     showView("landing");

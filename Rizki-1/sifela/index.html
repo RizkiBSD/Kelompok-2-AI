@@ -385,7 +385,7 @@
             <div class="field">
               <label class="field-label" for="register-password">Kata sandi</label>
               <div class="password-field">
-                <input id="register-password" type="password" name="password" placeholder="min. 6 karakter" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required minlength="6">
+                <input id="register-password" type="password" name="password" placeholder="min. 8 karakter" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required minlength="8">
                 <button type="button" class="pw-toggle" data-toggle-password="register-password" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
               </div>
               <small class="caps-hint" data-caps-hint hidden>Caps Lock aktif — matikan sebelum mengetik.</small>
@@ -394,6 +394,28 @@
           <p class="form-error" data-error-for="register"></p>
           <button class="btn btn-primary btn-block" type="submit">Daftar dan Lanjut</button>
           <p class="form-alt">Sudah memiliki akun? <button type="button" class="link" data-auth-tab="login">Masuk</button></p>
+        </form>
+
+        <form id="form-reset" class="auth-form hidden">
+          <h3>Buat kata sandi baru</h3>
+          <p class="form-sub">Masukkan kata sandi baru untuk akun Sifela.id Anda.</p>
+          <div class="field">
+            <label class="field-label" for="reset-password">Kata sandi baru</label>
+            <div class="password-field">
+              <input id="reset-password" type="password" name="password" placeholder="min. 8 karakter" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required minlength="8">
+              <button type="button" class="pw-toggle" data-toggle-password="reset-password" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="reset-password2">Ulangi kata sandi baru</label>
+            <div class="password-field">
+              <input id="reset-password2" type="password" name="password2" placeholder="Ketik ulang kata sandi" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-password-input required minlength="8">
+              <button type="button" class="pw-toggle" data-toggle-password="reset-password2" aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+            </div>
+          </div>
+          <p class="form-error" data-error-for="reset"></p>
+          <button class="btn btn-primary btn-block" type="submit">Simpan kata sandi</button>
+          <p class="form-alt"><button type="button" class="link" data-auth-tab="login">Kembali ke Masuk</button></p>
         </form>
 
       </div>
@@ -422,7 +444,7 @@
       <button class="appnav-item" data-app-nav="pesan">Pesan <span class="nav-dot" id="chat-badge" hidden>0</span></button>
       <button class="appnav-item" data-app-nav="notifikasi">Notifikasi <span class="nav-dot" id="notif-badge" hidden>0</span></button>
       <button class="appnav-item" data-app-nav="profil">Akun &amp; Profil</button>
-      <button class="appnav-item hidden" id="admin-nav" data-app-nav="admin">Moderasi Admin</button>
+      <button class="appnav-item hidden" id="admin-nav" data-app-nav="admin">Dashboard Admin</button>
       <button class="appnav-item" data-app-nav="mitra">Untuk Perusahaan</button>
       <button class="appnav-item" data-app-nav="premium">Plus</button>
     </nav>
