@@ -233,8 +233,6 @@ button { font-family: inherit; cursor: pointer; }
   0%, 100% { transform: translateX(0); opacity: 0.1; }
   50% { transform: translateX(-8px); opacity: 0.15; }
 }
-  font-size: 18px;
-}
 .hc-pay {
   margin-left: auto;
   text-align: right;
@@ -1307,8 +1305,6 @@ button { font-family: inherit; cursor: pointer; }
   --muted: var(--brand);
   --line: rgba(37, 99, 235, .18);
   --surface: #ffffff;
-  --brand: var(--brand);
-  --brand-2: var(--brand-2);
   --brand-soft: rgba(37, 99, 235, .2);
   --gold-soft: rgba(37, 99, 235, .12);
   --ok-soft: rgba(37, 99, 235, .14);
@@ -1966,7 +1962,6 @@ button { font-family: inherit; cursor: pointer; }
   --bg: #f7faff;
   --surface: #ffffff;
 
-  --brand: var(--brand);
   --brand-2: #0f172a;
   --brand-bright: #2563eb;
   --accent: #38bdf8;
@@ -2043,7 +2038,6 @@ button, input, select, textarea { font-family: var(--font); }
   --muted: #64748b;
   --line: rgba(15, 23, 42, .10);
   --surface: #ffffff;
-  --brand: var(--brand);
   --brand-2: #0f172a;
   --brand-soft: rgba(37, 99, 235, .10);
   --gold-soft: rgba(37, 99, 235, .12);
